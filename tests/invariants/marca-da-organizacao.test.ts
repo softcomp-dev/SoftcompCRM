@@ -140,6 +140,11 @@ function semearSettings(): void {
 }
 
 beforeAll(() => {
+  // A guarda do último admin (migration 9253) tem prova própria em
+  // guarda-do-ultimo-admin.test.ts. Este arquivo rebaixa/revoga o ÚNICO admin
+  // da organização de teste para medir outra regra, então o gatilho sai do
+  // caminho só aqui (o banco é recriado a cada arquivo).
+  sql(`alter table public.user_organizations disable trigger trg_guarda_ultimo_admin;`);
   // O fixture compartilhado precisa existir: o caso da catraca mede o GOV_ORG
   // junto do desta suíte, de propósito (ver o comentário lá).
   seedGov();

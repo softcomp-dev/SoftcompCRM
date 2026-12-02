@@ -39,7 +39,12 @@ const LIMPEZA = `delete from public.meta_templates
   where organization_id = '${ORG}' and channel_session_id = '${SESSAO}' and waba_id <> 'conta-nova';`;
 
 beforeAll(() => {
+  // A guarda do último admin (migration 9253) tem prova própria em
+  // guarda-do-ultimo-admin.test.ts. Este arquivo rebaixa/revoga o ÚNICO admin
+  // da organização de teste para medir outra regra, então o gatilho sai do
+  // caminho só aqui (o banco é recriado a cada arquivo).
   sql(`
+    alter table public.user_organizations disable trigger trg_guarda_ultimo_admin;
     insert into auth.users (id, email) values ('${ADMIN}', 'modelo-3908@invariant.test') on conflict do nothing;
     insert into public.organizations (id, slug, legal_name, display_name)
       values ('${ORG}', 'modelo-3908', 'Modelo 3908', 'Modelo 3908') on conflict do nothing;

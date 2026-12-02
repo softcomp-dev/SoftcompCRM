@@ -95,6 +95,11 @@ async function clean() {
   await query("delete from system_update_runs where requested_by=$1", [actor]);
 }
 beforeAll(async () => {
+  // A guarda do último admin (migration 9253) tem prova própria em
+  // guarda-do-ultimo-admin.test.ts. Este arquivo rebaixa/revoga o ÚNICO admin
+  // da organização de teste para medir outra regra, então o gatilho sai do
+  // caminho só aqui (o banco é recriado a cada arquivo).
+  await query("alter table public.user_organizations disable trigger trg_guarda_ultimo_admin;");
   for (const id of [actor, adminA, adminB, viewer, manager, actor2]) await query("insert into auth.users(id,email) values($1,$2) on conflict(id) do nothing", [id, `${id}@invariant.test`]);
   for (const [id, slug] of [[orgA, "extensoes-a"], [orgB, "extensoes-b"]]) await query("insert into organizations(id,slug,legal_name,display_name) values($1,$2,'Extensões de teste','Extensões de teste') on conflict(id) do nothing", [id, slug]);
   for (const [user, org, role] of [[adminA, orgA, "admin"], [adminB, orgB, "admin"], [viewer, orgA, "viewer"], [manager, orgA, "manager"]]) {

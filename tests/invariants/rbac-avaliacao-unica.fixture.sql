@@ -1,5 +1,10 @@
 -- Executar somente em clone descartável sem rede. Tudo reverte ao final.
 BEGIN;
+-- A guarda do último admin (migration 9253) tem prova própria em
+-- guarda-do-ultimo-admin.test.ts. Este arquivo rebaixa/revoga o ÚNICO admin
+-- da organização de teste para medir outra regra, então o gatilho sai do
+-- caminho só aqui (o ROLLBACK do fim desfaz).
+ALTER TABLE public.user_organizations DISABLE TRIGGER trg_guarda_ultimo_admin;
 SELECT set_config('request.jwt.claims','{}',true);
 SELECT set_config('request.jwt.claim.sub','',true);
 CREATE TEMP TABLE role_check_results(label text PRIMARY KEY, passed boolean NOT NULL);

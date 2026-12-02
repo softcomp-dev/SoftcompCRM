@@ -6,7 +6,12 @@ const guest = "f2180000-0000-4000-8000-000000000002";
 const key = "f2180000-0000-4000-8000-000000000003";
 const body = `' {"display_name":"Nova organização", "slug":"invariante-0218", "plan":"standard"}'::jsonb`;
 const call = `public.fn_create_tenant_with_owner('${actor}', '${key}', ${body}, 'abcd')`;
+// A guarda do último admin (migration 9253) tem prova própria em
+// guarda-do-ultimo-admin.test.ts. Este arquivo rebaixa/revoga o ÚNICO admin
+// da organização de teste para medir outra regra, então o gatilho sai do
+// caminho só aqui (o rollback de cada caso desfaz).
 const seed = `begin;
+alter table public.user_organizations disable trigger trg_guarda_ultimo_admin;
 insert into auth.users(id,email) values ('${actor}','owner-0218@invariant.test'), ('${guest}','guest-0218@invariant.test');
 insert into public.platform_admins(user_id,granted_by,scope,mfa_required,reason) values ('${actor}','${actor}','full',false,'Local invariant fixture');`;
 function prove(body: string) { expect(sql(`${seed}\n${body}\nrollback; select 'proved';`)).toContain("proved"); }

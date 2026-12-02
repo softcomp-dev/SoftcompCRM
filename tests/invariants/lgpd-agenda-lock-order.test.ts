@@ -1,10 +1,15 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { afterAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { criarOrigemDeFollowup } from "./followup-service-origin";
 
 const pool = new pg.Pool({ connectionString: `postgresql://postgres:postgres@127.0.0.1:${process.env.TEST_DB_PORT ?? 54329}/postgres`, max: 5 });
 afterAll(() => pool.end());
+// A guarda do último admin (migration 9253) tem prova própria em
+// guarda-do-ultimo-admin.test.ts. Este arquivo rebaixa/revoga o ÚNICO admin
+// da organização de teste para medir outra regra, então o gatilho sai do
+// caminho só aqui (o banco é recriado a cada arquivo).
+beforeAll(async () => { await pool.query("alter table public.user_organizations disable trigger trg_guarda_ultimo_admin;"); });
 async function fixture() {
   const org = randomUUID(), contact = randomUUID(), appointment = randomUUID(), user = randomUUID(), control = randomUUID(), job = randomUUID();
   await pool.query("insert into organizations(id,slug,legal_name,display_name) values($1::uuid,$1::text,'Locks LGPD','Locks LGPD')", [org]);
