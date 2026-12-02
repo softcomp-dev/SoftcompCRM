@@ -6034,5 +6034,6 @@
   "«{nome}» é um funil fixo do sistema e o nome dele não muda. As etapas você ajusta à vontade.": "«{nome}» 是系统固定的漏斗，名称不可更改。阶段可以随意调整。",
   "Pedido criado no funil Pedidos": "已在“订单”漏斗中创建订单",
   "Veio de uma cotação ganha": "来自已赢得的报价",
-  "No funil Pedidos não se marca ganho nem perda: todo pedido já foi ganho na cotação. Mova o pedido pelas etapas.": "在“订单”漏斗中不标记赢单或输单：每个订单都已在报价中赢得。请在各阶段之间移动订单。"
+  "No funil Pedidos não se marca ganho nem perda: todo pedido já foi ganho na cotação. Mova o pedido pelas etapas.": "在“订单”漏斗中不标记赢单或输单：每个订单都已在报价中赢得。请在各阶段之间移动订单。",
+  "A proposta não fechou o negócio": "提案未能关闭该商机"
 }

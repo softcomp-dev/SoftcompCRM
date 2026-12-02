@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { aplicarEfeitosDaDecisao } from "@/lib/propostas/efeitos-da-decisao";
 import { fecharItensPendentes, sincronizarValorVendido } from "@/lib/propostas/itens-da-decisao";
+import { fecharNegocioPelaProposta } from "@/lib/propostas/negocio-pela-proposta";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -58,6 +59,19 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
   // (a policy congela item fora de rascunho).
   const admin = createAdminClient();
   await fecharItensPendentes(admin, authz.org.orgId, id, parsed.data.decisao);
+  // A decisão fecha o negócio (ganho, ganho parcial ou perdido) — ANTES de
+  // sincronizar o valor, porque o parcial compara com o valor previsto.
+  await fecharNegocioPelaProposta({
+    db: admin,
+    organizationId: authz.org.orgId,
+    actor: { type: "user", id: authz.user.id },
+    requestId,
+    propostaId: id,
+    leadId: (proposta as { lead_id: string | null }).lead_id,
+    contactId: (proposta as { contact_id: string | null }).contact_id,
+    decisao: parsed.data.decisao,
+    motivo: parsed.data.motivo,
+  });
   if (parsed.data.decisao === "aceita") {
     await sincronizarValorVendido(admin, {
       organizationId: authz.org.orgId,

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   cancelaRetornoNoCrm: vi.fn(),
   fecharItensPendentes: vi.fn(),
   sincronizarValorVendido: vi.fn(),
+  fecharNegocioPelaProposta: vi.fn(),
 }));
 
 vi.mock("@/lib/propostas/porta", () => ({ sePropostasDesligadas: vi.fn(async () => null) }));
@@ -25,6 +26,9 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ admin: true
 vi.mock("@/lib/propostas/itens-da-decisao", () => ({
   fecharItensPendentes: mocks.fecharItensPendentes,
   sincronizarValorVendido: mocks.sincronizarValorVendido,
+}));
+vi.mock("@/lib/propostas/negocio-pela-proposta", () => ({
+  fecharNegocioPelaProposta: mocks.fecharNegocioPelaProposta,
 }));
 vi.mock("@/lib/logger", () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
@@ -231,12 +235,34 @@ describe("POST /api/v1/proposals/[id]/decide", () => {
       expect(mocks.sincronizarValorVendido).not.toHaveBeenCalled();
     });
 
+    it("a decisão fecha o negócio, ANTES de sincronizar o valor (o parcial compara com o previsto)", async () => {
+      const ordem: string[] = [];
+      mocks.fecharNegocioPelaProposta.mockImplementationOnce(async () => void ordem.push("fecha"));
+      mocks.sincronizarValorVendido.mockImplementationOnce(async () => void ordem.push("sincroniza"));
+      const mundo = montarMundoDeDecisao({ status: "enviada" });
+      const res = await mundo.POST({ decisao: "aceita" });
+      expect(res.status).toBe(200);
+      expect(mocks.fecharNegocioPelaProposta).toHaveBeenCalledWith(
+        expect.objectContaining({ db: { admin: true }, organizationId: ORG_ID, propostaId: PROPOSAL_ID, leadId: LEAD_ID, decisao: "aceita" }),
+      );
+      expect(ordem).toEqual(["fecha", "sincroniza"]);
+    });
+
+    it("recusada também fecha o negócio, levando o motivo", async () => {
+      const mundo = montarMundoDeDecisao({ status: "enviada" });
+      await mundo.POST({ decisao: "recusada", motivo: "achou caro" });
+      expect(mocks.fecharNegocioPelaProposta).toHaveBeenCalledWith(
+        expect.objectContaining({ decisao: "recusada", motivo: "achou caro" }),
+      );
+    });
+
     it("proposta que não estava enviada: nenhum item é tocado", async () => {
       const mundo = montarMundoDeDecisao({ status: "rascunho" });
       const res = await mundo.POST({ decisao: "aceita" });
       expect(res.status).toBe(409);
       expect(mocks.fecharItensPendentes).not.toHaveBeenCalled();
       expect(mocks.sincronizarValorVendido).not.toHaveBeenCalled();
+      expect(mocks.fecharNegocioPelaProposta).not.toHaveBeenCalled();
     });
   });
 });

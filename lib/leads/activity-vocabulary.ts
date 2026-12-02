@@ -201,6 +201,12 @@ export type ActivityType =
   /** O pedido nasceu de uma cotação ganha (9263) — `payload.cotacao_lead_id`. Emissor SQL. */
   | "created_from_quote"
   /**
+   * A proposta foi decidida, mas o negócio NÃO fechou por ela — o fecho
+   * recusou (campo obrigatório, motivo exigido). A `reason` diz o que falta.
+   * Emissor: `lib/propostas/negocio-pela-proposta.ts`.
+   */
+  | "proposal_outcome_blocked"
+  /**
    * O negócio nasceu da TRANSFERÊNCIA ENTRE EMPRESAS
    * (`POST /api/v1/leads/[id]/transferir-empresa`). É a linha que abre a
    * história no destino; o outro lado é a `demand_closed` da origem, com a razão
@@ -388,6 +394,7 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   moved_from_pipeline: "Veio de outro funil",
   order_created_from_quote: "Pedido criado no funil Pedidos",
   created_from_quote: "Veio de uma cotação ganha",
+  proposal_outcome_blocked: "A proposta não fechou o negócio",
   transferred_from_organization: "Veio de outra empresa",
   proposal_drafted: "Rascunho de proposta criado",
   proposal_sent: "Proposta enviada",

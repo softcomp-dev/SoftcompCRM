@@ -7,6 +7,7 @@ import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 
 import { aplicarEfeitosDaDecisao } from "./efeitos-da-decisao";
 import { sincronizarValorVendido } from "./itens-da-decisao";
+import { fecharNegocioPelaProposta } from "./negocio-pela-proposta";
 import {
   ROTULO_DO_STATUS_DO_ITEM,
   desfechoDosItens,
@@ -226,6 +227,18 @@ export async function mudarStatusDosItens(input: MudarStatusDosItensInput): Prom
         apiTokenId,
         requestId,
         proposta: decidida as { id: string; lead_id: string | null; contact_id: string | null; retorno_id: string | null },
+        decisao: desfecho,
+      });
+      // A decisão fecha o negócio (ganho, ganho parcial ou perdido) — ANTES de
+      // sincronizar o valor, porque o parcial compara com o valor previsto.
+      await fecharNegocioPelaProposta({
+        db,
+        organizationId: orgId,
+        actor,
+        requestId,
+        propostaId: id,
+        leadId: proposta.lead_id,
+        contactId: proposta.contact_id,
         decisao: desfecho,
       });
       // Aceite (inteiro ou parcial): o negócio passa a valer o que foi vendido.
