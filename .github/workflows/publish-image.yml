@@ -183,6 +183,9 @@ jobs:
     needs: [a-tag-veio-da-main]
     if: github.event_name != 'pull_request' && needs.a-tag-veio-da-main.outputs.imagem == 'sim'
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    # Teto contra runner travado (padrão do GitHub: 6 h). Normal medido: ~9,5 min
+    # para o app; 30 dá folga para cache frio sem deixar a fila presa por horas.
+    timeout-minutes: 30
     concurrency:
       group: ${{ github.workflow }}-build-and-push-${{ matrix.name }}-${{ matrix.arch }}-${{ github.event.pull_request.number || github.ref }}${{ github.event_name == 'pull_request' && github.run_attempt != '1' && format('-reentrada-{0}', github.event.pull_request.head.sha) || '' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
@@ -313,6 +316,7 @@ jobs:
     needs: [build-and-push]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     concurrency:
       group: ${{ github.workflow }}-juntar-manifestos-${{ github.event.pull_request.number || github.ref }}${{ github.event_name == 'pull_request' && github.run_attempt != '1' && format('-reentrada-{0}', github.event.pull_request.head.sha) || '' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
@@ -387,6 +391,8 @@ jobs:
     # nas máquinas do GitHub, nunca numa máquina nossa. Guarda contra fork:
     # comentário do e2e-parte no e2e.yml.
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || (vars.EXECUTOR_PROPRIO == 'ligado' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && 'deskcomm-proprio' || 'ubuntu-latest') }}
+    # Teto contra runner travado (padrão do GitHub: 6 h). Normal medido: ~6,5 min.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -539,6 +545,7 @@ jobs:
     # `quebrada-teste`, que nenhum push na main consegue produzir).
     if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       # O menor escopo que faz o trabalho: reapontar tag no GHCR. Sem o bloco, o
       # GITHUB_TOKEN herdaria o default do REPOSITÓRIO — configuração que vive
@@ -624,6 +631,10 @@ jobs:
     # nas máquinas do GitHub, nunca numa máquina nossa. Guarda contra fork:
     # comentário do e2e-parte no e2e.yml.
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || (vars.EXECUTOR_PROPRIO == 'ligado' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && 'deskcomm-proprio' || 'ubuntu-latest') }}
+    # Teto contra runner travado: sem ele vale o padrão de 6 h, e em 02/12/2026
+    # uma perna arm64 ficou 1 h parada num build de 3 min, segurando a fila do
+    # corte de versão. O normal medido é ~3 min; 30 dá folga para cache frio.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
