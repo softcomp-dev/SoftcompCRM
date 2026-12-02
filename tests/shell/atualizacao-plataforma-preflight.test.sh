@@ -36,7 +36,13 @@ ok 'WAHA Plus customizada compatível passa' preflight_plataforma_atualizacao v1
 grep -q 'registry.exemplo/waha-plus:custom linux/arm64' "$TMP/probes"
 WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2
 ok 'WAHA padrão antiga migra só na sonda ARM64' preflight_plataforma_atualizacao v1.66.1 linux/arm64
-grep -q 'devlikeapro/waha:noweb-arm-2026.7.2 linux/arm64' "$TMP/probes"
+grep -q 'devlikeapro/waha:noweb-arm-2026.11.1 linux/arm64' "$TMP/probes"
+test "$WAHA_IMAGE" = devlikeapro/waha:latest-2026.7.2
+# O pino padrão antigo (recusado pelo WhatsApp) também é sondado pelo destino
+# futuro em AMD64 — sem tocar no WAHA_IMAGE carregado.
+: > "$TMP/probes"
+ok 'pino padrão antigo é sondado pelo padrão de hoje em AMD64' preflight_plataforma_atualizacao v1.66.1 linux/amd64
+grep -q 'devlikeapro/waha:latest-2026.11.1 linux/amd64' "$TMP/probes"
 test "$WAHA_IMAGE" = devlikeapro/waha:latest-2026.7.2
 reject 'canal móvel não é update versionado' preflight_plataforma_atualizacao stable linux/arm64
 

@@ -39,10 +39,31 @@ arquitetura_suportada_pelo_kit() {
 # essa referência no .env; `enter_project` também cobre um .env antigo sem a
 # variável. A tag é fixa e corresponde à mesma versão funcional em ambas.
 imagem_waha_padrao_para_host() {
-  case "$(uname -m 2>/dev/null || true)" in
-    aarch64|arm64) printf '%s' 'devlikeapro/waha:noweb-arm-2026.7.2' ;;
-    *)             printf '%s' 'devlikeapro/waha:latest-2026.7.2' ;;
+  imagem_waha_padrao_para_arquitetura "$(uname -m 2>/dev/null || true)"
+}
+
+# A mesma escolha, pura no argumento — é o que a sonda de plataforma usa para
+# perguntar pelo destino futuro sem depender do `uname` da máquina que sonda.
+imagem_waha_padrao_para_arquitetura() {  # <arquitetura | linux/plataforma>
+  case "${1:-}" in
+    aarch64|arm64|linux/arm64) printf '%s' 'devlikeapro/waha:noweb-arm-2026.11.1' ;;
+    *)                         printf '%s' 'devlikeapro/waha:latest-2026.11.1' ;;
   esac
+}
+
+# Pinos que ESTE kit já gravou como padrão e que o WhatsApp passou a recusar.
+# Medido em 02/12/2026 numa VPS x86: o 2026.7.2 anuncia o WhatsApp Web
+# 2.3000.1043857760, a sessão fica em STARTING para sempre com
+# "Connection Failure" no log e o QR nunca aparece; o 2026.11.1, no mesmo
+# servidor e na mesma rede, chega a SCAN_QR_CODE. Quem tem um destes valores no
+# .env não escolheu nada — recebeu o padrão da época —, então a atualização
+# troca pelo padrão de hoje. Qualquer outra escolha (WAHA Plus, tag própria)
+# fica intacta.
+waha_pin_padrao_antigo() {  # waha_pin_padrao_antigo <WAHA_IMAGE do .env> → 0 = trocar
+  case "${1:-}" in
+    devlikeapro/waha:latest-2026.7.2|devlikeapro/waha:noweb-arm-2026.7.2) return 0 ;;
+  esac
+  return 1
 }
 
 # Quem já roda em ARM (#1266) tem no .env o WAHA que o install.sh antigo
@@ -53,7 +74,7 @@ imagem_waha_padrao_para_host() {
 waha_amd64_conhecido_em_arm() {  # waha_amd64_conhecido_em_arm <arquitetura> <WAHA_IMAGE do .env> → 0 = trocar
   case "${1:-}" in aarch64|arm64) ;; *) return 1 ;; esac
   case "${2:-}" in
-    ""|devlikeapro/waha|devlikeapro/waha:latest|devlikeapro/waha:latest-2026.7.2) return 0 ;;
+    ""|devlikeapro/waha|devlikeapro/waha:latest|devlikeapro/waha:latest-2026.7.2|devlikeapro/waha:latest-2026.11.1) return 0 ;;
   esac
   return 1
 }
@@ -2673,8 +2694,8 @@ preflight_plataforma_atualizacao() { # <vX.Y.Z> <linux/platform>; usa WAHA_IMAGE
   fi
   versao="${tag#v}"
   waha="${WAHA_IMAGE:-$(imagem_waha_padrao_para_host)}"
-  if [ "$plataforma" = linux/arm64 ] && waha_amd64_conhecido_em_arm arm64 "$waha"; then
-    waha='devlikeapro/waha:noweb-arm-2026.7.2'
+  if { [ "$plataforma" = linux/arm64 ] && waha_amd64_conhecido_em_arm arm64 "$waha"; } || waha_pin_padrao_antigo "$waha"; then
+    waha="$(imagem_waha_padrao_para_arquitetura "$plataforma")"
   fi
   preflight_imagens_crm "$versao" "$plataforma" || return 1
   if ! manifesto_tem_plataforma "$waha" "$plataforma"; then
@@ -2820,6 +2841,13 @@ gravar_imagens() {
     export WAHA_IMAGE
     set_env_var "$envfile" WAHA_IMAGE "$WAHA_IMAGE"
     c_ylw "$(t "  (WAHA trocado para a variante oficial ARM64: {1})" "$WAHA_IMAGE")"
+  elif waha_pin_padrao_antigo "$waha_atual"; then
+    # Mesmo lugar e mesmo motivo do bloco de cima: é aqui que o update.sh
+    # antigo passa depois de reler o kit.
+    WAHA_IMAGE="$(imagem_waha_padrao_para_host)"
+    export WAHA_IMAGE
+    set_env_var "$envfile" WAHA_IMAGE "$WAHA_IMAGE"
+    c_ylw "$(t "  (WAHA atualizado para {1}: a versão anterior é recusada pelo WhatsApp)" "$WAHA_IMAGE")"
   fi
   # O par dos avisos com o app fechado mora aqui pelo MESMO motivo do WAHA
   # acima: é a função que o update.sh antigo chama depois de reler o kit, então
