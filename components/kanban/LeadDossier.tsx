@@ -6,10 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { useActiveOrg, usePermission, useUser } from "@/hooks/auth/AuthProvider";
 import { ROLE_RANK } from "@/lib/auth/types";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ArrowLeft, Handshake } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLeadTimeline } from "@/hooks/leads/useLeadTimeline";
 import type { Lead } from "@/lib/types/leads";
-import type { Stage } from "@/lib/kanban/types";
 import { ContatoDoNegocio } from "./ContatoDoNegocio";
 import { AtalhosDoNegocio } from "./AtalhosDoCard";
 import { ConversaNoDossie } from "./ConversaNoDossie";
@@ -21,6 +24,7 @@ import { PropostasDoNegocio } from "./PropostasDoNegocio";
 import { TarefasDoNegocio } from "./TarefasDoNegocio";
 import { OwnerBadge } from "./OwnerBadge";
 import { EtapaNoDossie } from "./EtapaNoDossie";
+import { TrilhaDeEtapas, type EtapaDaTrilha } from "./TrilhaDeEtapas";
 import { SecaoDoDossie, useSecoesRecolhidas } from "./SecaoDoDossie";
 import { resolveLeadOwner } from "@/lib/kanban/owner";
 import type { AtalhoDoCard } from "@/lib/leads/atalhos-do-card";
@@ -40,7 +44,7 @@ interface Props {
    * troca o nome da etapa por um seletor — ver `EtapaNoDossie`. Ausentes (o
    * calendário, por enquanto), fica o texto de antes.
    */
-  etapas?: Pick<Stage, "id" | "name">[];
+  etapas?: EtapaDaTrilha[];
   onMudarEtapa?: (stageId: string) => void;
   /**
    * OS ATALHOS DO CARD (#3487): o que está em `crm_pipelines.settings.atalhos`,
@@ -61,6 +65,22 @@ function formatValor(cents: number | null, currency: string | null): string {
 /**
  * O dossiê do negócio: cabeçalho vivo → Contato → Dados do negócio → Linha do
  * tempo (issue #3181).
+ *
+ * ─── Página, e não mais faixa lateral ───────────────────────────────────────
+ *
+ * O dossiê abria numa gaveta de `max-w-md`: tudo empilhado numa coluna
+ * estreita, e a linha do tempo, as tarefas e as propostas só apareciam depois
+ * de rolar por contato e campos. Agora ele ocupa a tela inteira, como a página
+ * de um negócio: cabeçalho com título, valor, etapa, responsável e score; a
+ * trilha das etapas do funil (`TrilhaDeEtapas`); à esquerda o que se preenche
+ * (atalhos, conversa, contato, campos) e à direita, em abas, o que se consulta
+ * (linha do tempo, tarefas, propostas). A ORDEM no documento é a mesma de
+ * antes, e no celular as duas colunas voltam a ser uma só.
+ *
+ * Continua sendo o mesmo componente montado pelo quadro, pela lista e pelo
+ * calendário — e aberto pela URL estável `/app/leads/<id>` —, então mover de
+ * etapa segue pelo caminho de quem monta, com campos obrigatórios e motivo de
+ * perda.
  *
  * ─── A ORDEM, e por que ela inverteu ────────────────────────────────────────
  *
@@ -93,6 +113,10 @@ function formatValor(cents: number | null, currency: string | null): string {
  * produziu, e a funcionalidade que prova "sua ação fica registrada" provaria
  * isso para todo mundo menos para o autor.
  */
+
+/** A aba sublinhada da coluna da direita (Linha do tempo, Tarefas, Propostas). */
+const CLASSE_DA_ABA =
+  "-mb-px rounded-none border-b-2 border-transparent px-4 data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-accent data-[state=active]:shadow-none";
 
 /** Quantas entradas a linha do tempo mostra com a seção recolhida (#3181). */
 const ENTRADAS_COM_A_LINHA_RECOLHIDA = 3;
@@ -182,7 +206,12 @@ export function LeadDossier({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md"
+        // A PÁGINA DO NEGÓCIO: a tela inteira, e não mais uma faixa de `max-w-md`
+        // encostada à direita. Continua sendo um Dialog do Radix por baixo —
+        // Esc fecha, o foco fica preso aqui dentro e o quadro por trás segue
+        // montado, com o cache e o realtime dele — então fechar volta ao funil
+        // exatamente onde a pessoa estava, sem recarregar nada.
+        className="inset-0 flex h-dvh w-full max-w-none flex-col gap-0 overflow-hidden border-0 p-0 sm:max-w-none"
         // Observável pelo mesmo motivo do board: "a assinatura morreu" e "nada
         // aconteceu" têm a mesma aparência, que é silêncio.
         data-realtime-status={timeline.realtimeStatus.toLowerCase()}
@@ -191,179 +220,242 @@ export function LeadDossier({
         // negócio sem novidade é um estado normal.
         data-refetch-divergencias={timeline.seguranca.divergencias}
       >
-        <SheetHeader className="pb-3">
-          <SheetTitle className="text-base leading-6">{lead.title}</SheetTitle>
+        {/* ① cabeçalho vivo — título, valor, etapa, responsável e score. O
+            `pr-14` deixa o X da gaveta (canto superior direito) livre. */}
+        <SheetHeader className="space-y-0 border-b border-border px-4 py-3 pr-14 text-left sm:px-6 sm:pr-14">
+          <div className="flex items-start gap-3">
+            <SheetClose asChild>
+              <Button variant="ghost" size="icon" aria-label={t("Voltar ao funil")} className="shrink-0">
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            </SheetClose>
+            <div
+              aria-hidden
+              className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent sm:flex"
+            >
+              <Handshake className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <SheetTitle className="truncate text-lg leading-7">{lead.title}</SheetTitle>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+                <span className="rounded-md border border-border px-2 py-1 font-medium text-text tabular-nums">
+                  {formatValor(lead.value_cents, lead.currency)}
+                </span>
+                {etapas && onMudarEtapa ? (
+                  <EtapaNoDossie
+                    etapaAtual={lead.stage_id}
+                    etapas={etapas}
+                    podeMover={podeMoverCard}
+                    onMudar={onMudarEtapa}
+                  />
+                ) : (
+                  <span className="text-text-muted">{stageName}</span>
+                )}
+                <OwnerBadge
+                  ownerKind={owner.kind}
+                  ownerName={owner.name}
+                  agentVersion={owner.agentVersion}
+                />
+                {score && (
+                  // O MESMO componente do card, não uma cópia do medidor.
+                  // "Superfície nova herda as decisões da antiga" só vale como
+                  // mecanismo: herdar por cópia é como as duas listas do evidence —
+                  // funciona hoje e diverge no mês em que alguém mudar um dos dois.
+                  // De brinde, o rótulo honesto da âncora ("registro que sustenta",
+                  // nunca "momento da conversa") vem junto, sem eu reescrever nada.
+                  <ScoreSlot
+                    probability={score.probability}
+                    band={score.band}
+                    reason={score.reason}
+                    factors={score.factors.slice(0, 3)}
+                  />
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Se os campos estiverem recolhidos, o clique também os abre:
+                    // rolar até um título fechado entregaria um destino vazio.
+                    abrir("dados-do-negocio");
+                    setPedidoDeRolagem((n) => n + 1);
+                  }}
+                  className="ml-auto text-text-muted underline-offset-2 hover:text-text hover:underline"
+                >
+                  {t("Editar campos")}
+                </button>
+              </div>
+            </div>
+          </div>
         </SheetHeader>
 
-        {/* ① cabeçalho vivo */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border pb-3 text-xs">
-          <span className="font-medium text-text tabular-nums">
-            {formatValor(lead.value_cents, lead.currency)}
-          </span>
-          {etapas && onMudarEtapa ? (
-            <EtapaNoDossie
+        {/* A trilha responde "quanto falta?". Move pelo MESMO `onMudarEtapa`
+            do seletor — campos obrigatórios e motivo de perda inclusos. Sem a
+            lista de etapas (quem ainda não a passa), não aparece. */}
+        {etapas && onMudarEtapa && (
+          <div className="border-b border-border px-4 py-3 sm:px-6">
+            <TrilhaDeEtapas
               etapaAtual={lead.stage_id}
               etapas={etapas}
               podeMover={podeMoverCard}
               onMudar={onMudarEtapa}
             />
-          ) : (
-            <span className="text-text-muted">{stageName}</span>
-          )}
-          <OwnerBadge
-            ownerKind={owner.kind}
-            ownerName={owner.name}
-            agentVersion={owner.agentVersion}
-          />
-          {score && (
-            // O MESMO componente do card, não uma cópia do medidor.
-            // "Superfície nova herda as decisões da antiga" só vale como
-            // mecanismo: herdar por cópia é como as duas listas do evidence —
-            // funciona hoje e diverge no mês em que alguém mudar um dos dois.
-            // De brinde, o rótulo honesto da âncora ("registro que sustenta",
-            // nunca "momento da conversa") vem junto, sem eu reescrever nada.
-            <ScoreSlot
-              probability={score.probability}
-              band={score.band}
-              reason={score.reason}
-              factors={score.factors.slice(0, 3)}
-            />
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              // Se os campos estiverem recolhidos, o clique também os abre:
-              // rolar até um título fechado entregaria um destino vazio.
-              abrir("dados-do-negocio");
-              setPedidoDeRolagem((n) => n + 1);
-            }}
-            className="ml-auto text-text-muted underline-offset-2 hover:text-text hover:underline"
-          >
-            {t("Editar campos")}
-          </button>
-        </div>
-
-        {/* O score NÃO aparece na timeline: recálculo é telemetria e não emite
-            atividade (silêncio para telemetria, pulso para mudança de estado).
-            Sem esta linha, quem visse o número mudando no cabeçalho e nunca na
-            timeline concluiria que a timeline está incompleta. */}
-        {score?.at && (
-          <p className="pt-2 text-[11px] text-text-muted">
-            {t("Probabilidade recalculada automaticamente")} ·{" "}
-            {new Date(score.at).toLocaleString(tagDoIdioma)}
-          </p>
+          </div>
         )}
 
-        {/* OS ATALHOS DO CARD (#3487) — logo abaixo do cabeçalho, ANTES de
-            tudo que rola. A entrega inteira existe para o atendente não sair do
-            card: um botão que exige rolar até o fim é o mesmo que copiar o
-            telefone e colar no softphone. Sem atalho configurado, nada é
-            desenhado — nem separador, nem faixa vazia. */}
-        <AtalhosDoNegocio atalhos={atalhosDoCard} lead={lead} contactId={lead.contact_id} />
+        {/* O CORPO EM DUAS COLUNAS: à esquerda o que se PREENCHE (contato e
+            campos, #3181), à direita o que se CONSULTA ou acompanha (linha do
+            tempo, tarefas, propostas). No celular vira uma coluna só, na mesma
+            ordem de antes, e a página inteira rola. */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)] lg:overflow-hidden">
+          <div className="border-border px-4 pb-4 sm:px-6 lg:overflow-y-auto lg:border-r lg:pb-8">
+            {/* O score NÃO aparece na timeline: recálculo é telemetria e não emite
+                atividade (silêncio para telemetria, pulso para mudança de estado).
+                Sem esta linha, quem visse o número mudando no cabeçalho e nunca na
+                timeline concluiria que a timeline está incompleta. */}
+            {score?.at && (
+              <p className="pt-2 text-[11px] text-text-muted">
+                {t("Probabilidade recalculada automaticamente")} ·{" "}
+                {new Date(score.at).toLocaleString(tagDoIdioma)}
+              </p>
+            )}
 
-        <ConversaNoDossie
-          conversa={lead.conversa}
-          contactId={lead.contact_id}
-          phone={lead.contact_phone}
-        />
+            {/* OS ATALHOS DO CARD (#3487) — no topo da coluna, ANTES de tudo que
+                rola. A entrega inteira existe para o atendente não sair do card:
+                um botão que exige rolar até o fim é o mesmo que copiar o telefone
+                e colar no softphone. Sem atalho configurado, nada é desenhado —
+                nem separador, nem faixa vazia. */}
+            <AtalhosDoNegocio atalhos={atalhosDoCard} lead={lead} contactId={lead.contact_id} />
 
-        {/* ① Contato — os dados do CLIENTE: telefone e e-mail numa aba, links
-            (Instagram, site, Google Meu Negócio…) na outra. Vêm do contato, não
-            do lead. Primeira porque é o contexto de quem está falando. */}
-        <SecaoDoDossie
-          id="contato"
-          titulo={t("Contato")}
-          recolhida={fechadas.has("contato")}
-          aoAlternar={alternar}
-        >
-          <ContatoDoNegocio
-            contactId={lead.contact_id}
-            pipelineId={pipelineId}
-            leadId={lead.id}
-            lead={lead}
-            podeCriarContato={podeCriarContato}
-          />
-        </SecaoDoDossie>
-
-        {/* ② Dados do negócio — o que se PREENCHE, agora ANTES da linha do
-            tempo (#3181). */}
-        <SecaoDoDossie
-          id="dados-do-negocio"
-          titulo={t("Dados do negócio")}
-          recolhida={fechadas.has("dados-do-negocio")}
-          aoAlternar={alternar}
-        >
-          <div ref={campos}>
-            {/* ⚠️ A REVISÃO FICA AQUI, dentro do card, e é esta linha que o
-                mantenedor cobrou no #3415: a fila existia como API e não tinha
-                consumidor na tela — o mesmo que não existir. Acima do
-                formulário porque é o histórico do que o documento disse, e o
-                formulário é o destino do que for confirmado. */}
-            <RevisaoDoDocumento
-              leadId={lead.id}
-              podeDecidir={podeConfirmarDoDocumento}
-              aoDecidir={(confirmado) => formulario.current?.confirmarCampo(confirmado)}
+            <ConversaNoDossie
+              conversa={lead.conversa}
+              contactId={lead.contact_id}
+              phone={lead.contact_phone}
             />
-            <LeadFieldsForm
-              lead={lead}
-              pipelineId={pipelineId}
-              fieldDefs={fieldDefs}
-              controle={formulario}
-            />
+
+            {/* ① Contato — os dados do CLIENTE: telefone e e-mail numa aba, links
+                (Instagram, site, Google Meu Negócio…) na outra. Vêm do contato, não
+                do lead. Primeira porque é o contexto de quem está falando. */}
+            <SecaoDoDossie
+              id="contato"
+              titulo={t("Contato")}
+              recolhida={fechadas.has("contato")}
+              aoAlternar={alternar}
+            >
+              <ContatoDoNegocio
+                contactId={lead.contact_id}
+                pipelineId={pipelineId}
+                leadId={lead.id}
+                lead={lead}
+                podeCriarContato={podeCriarContato}
+              />
+            </SecaoDoDossie>
+
+            {/* ② Dados do negócio — o que se PREENCHE, ANTES da linha do tempo
+                (#3181). */}
+            <SecaoDoDossie
+              id="dados-do-negocio"
+              titulo={t("Dados do negócio")}
+              recolhida={fechadas.has("dados-do-negocio")}
+              aoAlternar={alternar}
+            >
+              <div ref={campos}>
+                {/* ⚠️ A REVISÃO FICA AQUI, dentro do card, e é esta linha que o
+                    mantenedor cobrou no #3415: a fila existia como API e não tinha
+                    consumidor na tela — o mesmo que não existir. Acima do
+                    formulário porque é o histórico do que o documento disse, e o
+                    formulário é o destino do que for confirmado. */}
+                <RevisaoDoDocumento
+                  leadId={lead.id}
+                  podeDecidir={podeConfirmarDoDocumento}
+                  aoDecidir={(confirmado) => formulario.current?.confirmarCampo(confirmado)}
+                />
+                <LeadFieldsForm
+                  lead={lead}
+                  pipelineId={pipelineId}
+                  fieldDefs={fieldDefs}
+                  controle={formulario}
+                />
+              </div>
+            </SecaoDoDossie>
           </div>
-        </SecaoDoDossie>
 
-        {/* As tarefas SEGUEM antes da linha do tempo: a timeline conta o que já
-            aconteceu, a tarefa é o que ainda falta fazer — e quem abre o card
-            para agir procura o próximo passo primeiro. Não entram no
-            recolhimento deste PR: o autor citou as três seções acima, e tarefa
-            é trabalho em curso, não consulta. */}
-        <TarefasDoNegocio
-          leadId={lead.id}
-          contactId={lead.contact_id}
-          podeEditar={podeEditarTarefas}
-          aberto={open}
-        />
+          <div className="min-w-0 px-4 pb-8 sm:px-6 lg:overflow-y-auto">
+            {/* As abas montam as TRÊS de uma vez (`forceMount`) e só escondem a
+                inativa: a consulta das tarefas e o formulário aberto de uma
+                proposta não recomeçam do zero a cada troca de aba. */}
+            <Tabs defaultValue="linha-do-tempo" className="pt-2">
+              <TabsList className="sticky top-0 z-10 h-auto w-full justify-start rounded-none border-b border-border bg-surface p-0 max-lg:h-auto">
+                <TabsTrigger value="linha-do-tempo" className={CLASSE_DA_ABA}>
+                  {t("Linha do tempo")}
+                </TabsTrigger>
+                <TabsTrigger value="tarefas" className={CLASSE_DA_ABA}>
+                  {t("Tarefas")}
+                </TabsTrigger>
+                <TabsTrigger value="propostas" className={CLASSE_DA_ABA}>
+                  {t("Propostas")}
+                </TabsTrigger>
+              </TabsList>
 
-        {/* ③ Linha do tempo — a CONSULTA, por último. Recolhida, mostra as três
-            entradas mais recentes e o "ver tudo" (pedido do autor): a seção
-            fecha sem deixar a pergunta "e o que aconteceu por último?" sem
-            resposta. */}
-        <SecaoDoDossie
-          id="linha-do-tempo"
-          titulo={t("Linha do tempo")}
-          recolhida={timelineRecolhida}
-          aoAlternar={alternar}
-          className="flex-1"
-          conteudoRecolhido={
-            <>
-              <LeadTimeline {...propsDaLinhaDoTempo} />
-              {/* Só quando há o que ver: "ver tudo" numa lista de três seria um
-                  botão que não leva a lugar nenhum. */}
-              {temMaisNaTimeline && (
-                <button
-                  type="button"
-                  onClick={() => alternar("linha-do-tempo")}
-                  className="mt-2 text-xs text-text-muted underline-offset-2 hover:text-text hover:underline"
+              {/* ③ Linha do tempo — a CONSULTA. Recolhida, mostra as três
+                  entradas mais recentes e o "ver tudo" (pedido do autor): a seção
+                  fecha sem deixar a pergunta "e o que aconteceu por último?" sem
+                  resposta. */}
+              <TabsContent value="linha-do-tempo" forceMount className="mt-0 data-[state=inactive]:hidden">
+                <SecaoDoDossie
+                  id="linha-do-tempo"
+                  titulo={t("Linha do tempo")}
+                  recolhida={timelineRecolhida}
+                  aoAlternar={alternar}
+                  conteudoRecolhido={
+                    <>
+                      <LeadTimeline {...propsDaLinhaDoTempo} />
+                      {/* Só quando há o que ver: "ver tudo" numa lista de três seria um
+                          botão que não leva a lugar nenhum. */}
+                      {temMaisNaTimeline && (
+                        <button
+                          type="button"
+                          onClick={() => alternar("linha-do-tempo")}
+                          className="mt-2 text-xs text-text-muted underline-offset-2 hover:text-text hover:underline"
+                        >
+                          {t("Ver tudo")}
+                        </button>
+                      )}
+                    </>
+                  }
                 >
-                  {t("Ver tudo")}
-                </button>
-              )}
-            </>
-          }
-        >
-          <LeadTimeline {...propsDaLinhaDoTempo} />
-        </SecaoDoDossie>
+                  <LeadTimeline {...propsDaLinhaDoTempo} />
+                </SecaoDoDossie>
+              </TabsContent>
 
-        {/* N1 — seção "Propostas", depois da linha do tempo. Some sozinha
-            (null) quando a capacidade está desligada — ver PropostasDoNegocio. */}
-        <PropostasDoNegocio
-          leadId={lead.id}
-          pipelineId={pipelineId}
-          podeCriar={podeCriarProposta}
-          podeDecidirItens={podeEditarTarefas}
-        />
+              {/* As tarefas são o próximo passo: a timeline conta o que já
+                  aconteceu, a tarefa é o que ainda falta fazer. */}
+              <TabsContent value="tarefas" forceMount className="mt-0 data-[state=inactive]:hidden">
+                <TarefasDoNegocio
+                  leadId={lead.id}
+                  contactId={lead.contact_id}
+                  podeEditar={podeEditarTarefas}
+                  aberto={open}
+                />
+              </TabsContent>
+
+              {/* N1 — Propostas. O componente some sozinho (null) quando a
+                  capacidade está desligada ou a leitura falha; o `only:block`
+                  mostra a frase de vazio exatamente nesse caso, para a aba não
+                  abrir em branco. */}
+              <TabsContent value="propostas" forceMount className="mt-0 pt-3 data-[state=inactive]:hidden">
+                <div>
+                  <PropostasDoNegocio
+                    leadId={lead.id}
+                    pipelineId={pipelineId}
+                    podeCriar={podeCriarProposta}
+                    podeDecidirItens={podeEditarTarefas}
+                  />
+                  <p className="hidden text-xs text-text-muted only:block">{t("Nenhuma proposta ainda")}</p>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
       </SheetContent>
     </Sheet>
   );

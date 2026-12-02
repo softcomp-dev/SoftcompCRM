@@ -2262,6 +2262,7 @@ export const DICIONARIO: Traducoes = {
   "Apenas atrasados": { es: "Solo atrasados" },
   "Sem responsável": { es: "Sin responsable" },
   "Editar campos": { es: "Editar campos" },
+  "Voltar ao funil": { es: "Volver al embudo" },
   "Linha do tempo": { es: "Línea de tiempo" },
   "Ver tudo": { es: "Ver todo" },
   "DADOS DO NEGÓCIO": { es: "DATOS DEL NEGOCIO" },
