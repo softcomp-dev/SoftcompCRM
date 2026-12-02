@@ -201,6 +201,11 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   { arquivo: "app/api/v1/conversations/[id]/notes/media/route.ts", fronteira: "storage.chave-de-objeto" },
   // O anexo de lead (#2829): anexo em campo customizado do lead, bucket `internal-media`.
   { arquivo: "app/api/v1/leads/[id]/attachments/route.ts", fronteira: "storage.chave-de-objeto" },
+  // O mesmo anexo por Bearer `dsk_…` (ERP): `<org do token>/leads/<lead do
+  // banco>/<campo>/<uuid>.<ext>` — a org vem da linha do token e o lead é
+  // conferido contra ela antes; nada do corpo entra na chave além do campo,
+  // que precisa existir no funil do lead.
+  { arquivo: "app/api/v1/leads/[id]/attachments/_por-token.ts", fronteira: "storage.chave-de-objeto" },
   { arquivo: "app/api/v1/ai/knowledge/sources/upload/route.ts", fronteira: "storage.chave-de-objeto" },
   { arquivo: "app/api/v1/ai/knowledge/sources/route.ts", fronteira: "storage.chave-de-objeto" },
   // O PDF da proposta comercial (#1832): `<org>/<proposta>.pdf`, dois uuids.
