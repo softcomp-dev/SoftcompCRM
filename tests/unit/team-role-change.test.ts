@@ -50,9 +50,12 @@ function makeSupabaseStub(state: StubState) {
       return {
         select: (_cols: string, opts?: { count?: string; head?: boolean }) => {
           if (opts?.count) {
+            // A contagem filtra revogado E convite não aceito (`contarAdminsAtivos`):
+            // a cadeia termina no `.not()`, não mais no `.is()`.
             const chain = {
               eq: () => chain,
-              is: () => Promise.resolve({ count: state.adminCount, error: null }),
+              is: () => chain,
+              not: () => Promise.resolve({ count: state.adminCount, error: null }),
             };
             return chain;
           }
