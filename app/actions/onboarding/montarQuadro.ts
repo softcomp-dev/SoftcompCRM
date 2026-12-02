@@ -278,11 +278,11 @@ export async function aplicarQuadro(formData: FormData): Promise<ResultadoDoQuad
   }
 
   // O funil que RECEBEU o quadro: o novo, quando o atual era fixo.
-  const pipelineDoQuadro = r.pipeline_id ?? atual.pipelineId;
+  const quadroPipelineId = r.pipeline_id ?? atual.pipelineId;
   const origem = String(formData.get("origem") ?? "pacote") === "ia" ? "ia" : "pacote";
   try {
     await patchOnboardingState(ctx.orgId, {
-      funil: { pipeline_id: pipelineDoQuadro, origem, etapas: proposta.etapas.length },
+      funil: { pipeline_id: quadroPipelineId, origem, etapas: proposta.etapas.length },
     });
   } catch (err) {
     if (err instanceof OnboardingError) return { ok: false, erro: "Salvei o quadro, mas não consegui registrar o passo. Tente continuar de novo." };
@@ -294,7 +294,7 @@ export async function aplicarQuadro(formData: FormData): Promise<ResultadoDoQuad
     actorUserId: ctx.userId,
     organizationId: ctx.orgId,
     resourceType: "crm_pipeline",
-    resourceId: pipelineDoQuadro,
+    resourceId: quadroPipelineId,
     metadata: { origem, etapas: proposta.etapas.length, nome: proposta.nome },
   });
 
