@@ -136,14 +136,21 @@ jobs:
           set -euo pipefail
           gh workflow run publish-image.yml --ref "${TAG}"
           execucao=""
-          for _ in $(seq 1 30); do
+          # A lista vem SEM `--commit`/`--event` e o filtro é feito no jq: em
+          # 02/12/2026 a consulta filtrada do GitHub não devolveu a publicação
+          # da v1.104.28 em nenhuma das 30 voltas (ela existia desde o 1º
+          # minuto e a lista sem filtro a mostrava), a tag foi apagada e os
+          # jobs de publicação morreram sem achar a tag.
+          for _ in $(seq 1 60); do
             sleep 10
-            execucao=$(gh run list --workflow publish-image.yml --event workflow_dispatch \
-              --commit "${SHA}" --json databaseId --jq '.[0].databaseId // empty')
+            execucao=$(gh run list --workflow publish-image.yml -L 30 \
+              --json databaseId,headSha,event \
+              --jq "[.[] | select(.headSha == \"${SHA}\" and .event == \"workflow_dispatch\")][0].databaseId // empty" \
+              || true)
             [ -n "${execucao}" ] && break
           done
           if [ -z "${execucao}" ]; then
-            echo "::error::A publicação das imagens de ${TAG} não apareceu em 5 minutos."
+            echo "::error::A publicação das imagens de ${TAG} não apareceu em 10 minutos."
             exit 1
           fi
           echo "acompanhando a publicação: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${execucao}"
