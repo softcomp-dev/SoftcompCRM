@@ -8,6 +8,15 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.104.24] — 2026-12-02
+
+### Corrigido
+
+- **Salvar a proposta agora confirma, e o erro aparece perto do botão** Ao clicar em **Salvar** na proposta, a tela passa a mostrar "Proposta salva." quando a
+  gravação dá certo. Antes nada aparecia, e parecia que a proposta nunca era salva. Quando a
+  gravação é recusada, o motivo agora aparece logo abaixo do total, junto dos botões, e não
+  mais no topo da página, fora da vista de quem clicou lá embaixo.
+
 ## [1.104.23] — 2026-11-18
 
 ### Adicionado
@@ -15350,7 +15359,8 @@ Primeira versão marcada do DeskcommCRM. O projeto vinha sendo desenvolvido publ
 
 - **Node 22 é obrigatório para desenvolvimento.** A suíte de invariantes instancia o cliente do Supabase, que exige o `WebSocket` global — nativo apenas a partir do Node 22. Isso não afeta quem apenas hospeda: a VPS roda a imagem pronta.
 
-[Não lançado]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.23...HEAD
+[Não lançado]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.24...HEAD
+[1.104.24]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.23...v1.104.24
 [1.104.23]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.22...v1.104.23
 [1.104.22]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.21...v1.104.22
 [1.104.21]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.20...v1.104.21
