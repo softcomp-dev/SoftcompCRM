@@ -8,6 +8,26 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.104.25] — 2026-12-02
+
+### Alterado
+
+- **O card do funil abre numa página completa do negócio** Ao clicar num card do funil, os detalhes do negócio agora abrem numa página que ocupa a
+  tela inteira, e não mais numa faixa estreita na lateral. No topo ficam o título, o valor,
+  a etapa, o responsável e as etapas do funil em sequência: dá para ver quanto falta e
+  mudar de etapa com um clique. À esquerda ficam o contato e os dados do negócio; à direita,
+  em abas, a linha do tempo, as tarefas e as propostas. A seta no canto volta ao funil.
+
+### Corrigido
+
+- **Conectar o WhatsApp voltou a mostrar o QR Code** Ao conectar um número novo, a janela ficava em "Preparando o código…" e o QR Code nunca
+  aparecia. A causa era a versão do WAHA que vinha com o CRM: o WhatsApp passou a recusar
+  a versão do WhatsApp Web que ela anunciava, e a conexão ficava tentando sem parar.
+
+  O CRM passa a usar o WAHA 2026.11.1. A atualização troca a versão sozinha em quem ainda
+  estava com a versão padrão anterior, sem editar nada à mão. Quem escolheu outra versão
+  do WAHA (o WAHA Plus, por exemplo) continua com a que escolheu.
+
 ## [1.104.24] — 2026-12-02
 
 ### Corrigido
@@ -15359,7 +15379,8 @@ Primeira versão marcada do DeskcommCRM. O projeto vinha sendo desenvolvido publ
 
 - **Node 22 é obrigatório para desenvolvimento.** A suíte de invariantes instancia o cliente do Supabase, que exige o `WebSocket` global — nativo apenas a partir do Node 22. Isso não afeta quem apenas hospeda: a VPS roda a imagem pronta.
 
-[Não lançado]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.24...HEAD
+[Não lançado]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.25...HEAD
+[1.104.25]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.24...v1.104.25
 [1.104.24]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.23...v1.104.24
 [1.104.23]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.22...v1.104.23
 [1.104.22]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.21...v1.104.22
