@@ -158,3 +158,33 @@ describe("gaveta do arquivo (#979)", () => {
     expect(screen.queryByTestId("arquivados")).not.toBeInTheDocument();
   });
 });
+
+/**
+ * 9262 — Cotação e Pedidos são fixos: a tela mostra o selo e NÃO oferece
+ * Renomear nem Arquivar (de onde sai também o "Excluir de vez"). O funil extra,
+ * ao lado, continua com as duas ações.
+ */
+describe("funil fixo do sistema (9262)", () => {
+  const fixo: FunilDaLista = {
+    id: "f-pedidos",
+    name: "Pedidos",
+    slug: "pedidos",
+    description: null,
+    position: 1000,
+    is_default: true,
+    system_kind: "pedidos",
+  };
+  const extra: FunilDaLista = { ...funil("f-extra"), position: 2000, system_kind: null };
+
+  it("o fixo tem selo e não tem Renomear nem Arquivar; o extra tem os dois", () => {
+    render(<FunisClient funis={[fixo, extra]} arquivados={[]} podeGerenciar podeImportar={false} />);
+
+    expect(screen.getByTestId("fixo-f-pedidos")).toBeTruthy();
+    expect(screen.queryByTestId("renomear-f-pedidos")).toBeNull();
+    expect(screen.queryByTestId("arquivar-f-pedidos")).toBeNull();
+
+    expect(screen.queryByTestId("fixo-f-extra")).toBeNull();
+    expect(screen.getByTestId("renomear-f-extra")).toBeTruthy();
+    expect(screen.getByTestId("arquivar-f-extra")).toBeTruthy();
+  });
+});

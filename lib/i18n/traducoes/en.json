@@ -5444,6 +5444,8 @@
   "Funis arquivados": "Archived pipelines",
   "Tirar do arquivo": "Unarchive",
   "Já existe um funil ativo chamado «{nome}». Renomeie um dos dois antes de tirar este funil do arquivo.": "A pipeline named «{nome}» already exists. Rename one of the two before you unarchive this pipeline.",
+  "Funil fixo do sistema: não pode ser renomeado, arquivado nem excluído.": "Fixed system pipeline: it can't be renamed, archived or deleted.",
+  "Funil fixo": "Fixed pipeline",
   "«{nome}» é um funil fixo do sistema: ele não pode ser arquivado nem excluído. Se precisar de outro quadro, crie um funil novo.": "«{nome}» is a fixed system pipeline: it can't be archived or deleted. If you need another board, create a new pipeline.",
   "«{nome}» é um funil fixo do sistema e o nome dele não muda. As etapas você ajusta à vontade.": "«{nome}» is a fixed system pipeline and its name doesn't change. You can adjust the stages however you like.",
   "«{nome}» é o funil de clientes: é para ele que vai o lead que já é cliente. Marque OUTRO funil como funil de clientes antes de arquivar este.": "«{nome}» is the client pipeline: it's where the lead of someone who is already a client goes. Mark ANOTHER pipeline as the client pipeline before archiving this one.",

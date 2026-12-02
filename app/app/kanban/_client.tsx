@@ -42,6 +42,12 @@ export interface FunilDaLista {
   position: number;
   is_default: boolean;
   is_client_pipeline?: boolean;
+  /**
+   * Funil FIXO do sistema (Cotação/Pedidos, migration 9262). A tela não oferece
+   * Renomear nem Arquivar a ele: o banco e a rota recusariam, e oferecer o que
+   * não se cumpre é pior que não oferecer.
+   */
+  system_kind?: string | null;
 }
 
 /**
@@ -597,6 +603,16 @@ export function FunisClient({
                             {t("Clientes")}
                           </Badge>
                         )}
+                        {funil.system_kind && (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px]"
+                            title={t("Funil fixo do sistema: não pode ser renomeado, arquivado nem excluído.")}
+                            data-testid={`fixo-${funil.id}`}
+                          >
+                            {t("Funil fixo")}
+                          </Badge>
+                        )}
                       </span>
                       {funil.description && (
                         <span className="text-xs text-muted-foreground">{funil.description}</span>
@@ -617,15 +633,17 @@ export function FunisClient({
                 */}
                 {podeGerenciar && !renomeandoAqui && (
                   <div className="flex min-w-0 flex-wrap gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setRenomeando({ id: funil.id, nome: funil.name })}
-                      disabled={ocupado}
-                      data-testid={`renomear-${funil.id}`}
-                    >
-                      <PencilSimple size={16} className="mr-1" aria-hidden /> {t("Renomear")}
-                    </Button>
+                    {!funil.system_kind && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setRenomeando({ id: funil.id, nome: funil.name })}
+                        disabled={ocupado}
+                        data-testid={`renomear-${funil.id}`}
+                      >
+                        <PencilSimple size={16} className="mr-1" aria-hidden /> {t("Renomear")}
+                      </Button>
+                    )}
                     {!funil.is_default && (
                       <Button
                         variant="ghost"
@@ -659,18 +677,20 @@ export function FunisClient({
                           : t("Funil de clientes")}
                       </Button>
                     )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setErro(null);
-                        setArquivando({ id: funil.id, erro: null });
-                      }}
-                      disabled={ocupado}
-                      data-testid={`arquivar-${funil.id}`}
-                    >
-                      <Archive size={16} className="mr-1" aria-hidden /> {t("Arquivar")}
-                    </Button>
+                    {!funil.system_kind && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setErro(null);
+                          setArquivando({ id: funil.id, erro: null });
+                        }}
+                        disabled={ocupado}
+                        data-testid={`arquivar-${funil.id}`}
+                      >
+                        <Archive size={16} className="mr-1" aria-hidden /> {t("Arquivar")}
+                      </Button>
+                    )}
                   </div>
                 )}
               </div>

@@ -47,7 +47,8 @@ export default async function KanbanPickerPage() {
     // invisível e indestrutível: quem arquivou não tinha como ver, tirar do
     // arquivo nem excluir o que arquivou. A separação passou para a partição
     // abaixo — a lista de trabalho continua só com os vivos.
-    .select("id, name, slug, description, position, is_default, is_client_pipeline, is_archived")
+    // `system_kind` (9262): o selo "Fixo" e a ausência de Renomear/Arquivar.
+    .select("id, name, slug, description, position, is_default, is_client_pipeline, is_archived, system_kind")
     .eq("organization_id", activeOrg.orgId)
     .order("position");
 

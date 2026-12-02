@@ -11223,6 +11223,8 @@
   "{usados} de {limite}": "{usados} / {limite}",
   "{{voltas}}": "{{voltas}}",
   "{{volta}}": "{{volta}}",
+  "Funil fixo do sistema: não pode ser renomeado, arquivado nem excluído.": "Sabit sistem hunisi: yeniden adlandırılamaz, arşivlenemez ve silinemez.",
+  "Funil fixo": "Sabit huni",
   "«{nome}» é um funil fixo do sistema: ele não pode ser arquivado nem excluído. Se precisar de outro quadro, crie um funil novo.": "«{nome}» sabit bir sistem hunisidir: arşivlenemez ve silinemez. Başka bir panoya ihtiyacınız varsa yeni bir huni oluşturun.",
   "«{nome}» é um funil fixo do sistema e o nome dele não muda. As etapas você ajusta à vontade.": "«{nome}» sabit bir sistem hunisidir ve adı değişmez. Aşamaları istediğiniz gibi düzenleyebilirsiniz.",
   "«{nome}» é o funil de clientes: é para ele que vai o lead que já é cliente. Marque OUTRO funil como funil de clientes antes de arquivar este.": "«{nome}» müşteri hunisidir: müşteri olan potansiyel müşteriler buraya gider. Bunu arşivlemeden önce BAŞKA bir huniyi müşteri hunisi olarak işaretleyin.",
