@@ -8,6 +8,10 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.104.26] — 2026-12-02
+
+Esta versão não trouxe fragmento em `.changes/`: as mudanças não foram descritas para quem opera.
+
 ## [1.104.25] — 2026-12-02
 
 ### Alterado
@@ -15379,7 +15383,8 @@ Primeira versão marcada do DeskcommCRM. O projeto vinha sendo desenvolvido publ
 
 - **Node 22 é obrigatório para desenvolvimento.** A suíte de invariantes instancia o cliente do Supabase, que exige o `WebSocket` global — nativo apenas a partir do Node 22. Isso não afeta quem apenas hospeda: a VPS roda a imagem pronta.
 
-[Não lançado]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.25...HEAD
+[Não lançado]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.26...HEAD
+[1.104.26]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.25...v1.104.26
 [1.104.25]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.24...v1.104.25
 [1.104.24]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.23...v1.104.24
 [1.104.23]: https://github.com/softcomp-dev/SoftcompCRM/compare/v1.104.22...v1.104.23
