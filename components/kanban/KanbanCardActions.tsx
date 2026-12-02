@@ -76,6 +76,11 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
   // A rota já devolve só agente ativo e não arquivado — é o picker.
   const { data: agents } = useAssignableAgents(canAssign);
   const destinos = etapas?.filter((e) => e.id !== lead.stage_id) ?? [];
+  // 9263 — funil SEM etapa de ganho nem de perda (o Pedidos: todo pedido já
+  // foi ganho na cotação) não oferece ganhar, ganho parcial nem perder. A
+  // régua é a das etapas, não o nome do funil: é o mesmo critério com que o
+  // servidor recusaria. Sem `etapas` (contexto que não as carrega), mantém.
+  const semDesfecho = etapas !== undefined && !etapas.some((e) => e.is_won || e.is_lost);
   // A passagem do SDR para o vendedor (docs/features/sdr.md). Quem não é SDR
   // ativo recebe `pode_passar: false` e o item não aparece. A lista de nomes é a
   // mesma do "Responsável", recortada pelos ids que a rota diz que podem receber.
@@ -222,6 +227,7 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           )}
+          {!semDesfecho && (
           <DropdownMenuItem
             disabled={winMutation.isPending}
             onSelect={() => {
@@ -230,9 +236,10 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
           >
             {t("Marcar como ganho")}
           </DropdownMenuItem>
+          )}
           {/* Ganho parcial (migration 9259): do negócio aberto ou do já ganho —
               o total que, conferido, fechou com menos. Perdido não vira parcial. */}
-          {lead.status !== "lost" && (
+          {!semDesfecho && lead.status !== "lost" && (
             <DropdownMenuItem
               onSelect={() => {
                 setPartialOpen(true);
@@ -241,6 +248,7 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
               {lead.is_partial_win ? t("Corrigir ganho parcial") : t("Marcar como ganho parcial")}
             </DropdownMenuItem>
           )}
+          {!semDesfecho && (
           <DropdownMenuItem
             onSelect={() => {
               setLoseOpen(true);
@@ -248,6 +256,7 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
           >
             {t("Marcar como perdido")}
           </DropdownMenuItem>
+          )}
           {canAssign && onMoverPara && destinos.length > 0 && (
             <>
               <DropdownMenuSeparator />

@@ -14272,6 +14272,9 @@ export const DICIONARIO: Traducoes = {
   "Veio de uma cotação ganha": {
     es: "Vino de una cotización ganada",
   },
+  "No funil Pedidos não se marca ganho nem perda: todo pedido já foi ganho na cotação. Mova o pedido pelas etapas.": {
+    es: "En el embudo Pedidos no se marca ganado ni perdido: todo pedido ya se ganó en la cotización. Mueve el pedido por las etapas.",
+  },
   "Veio de outro funil": { es: "Vino de otro embudo" },
   "Levado para outro funil": { es: "Movido a otro embudo" },
   // A TELA que faltava para a troca de funil — menu do card e o diálogo.

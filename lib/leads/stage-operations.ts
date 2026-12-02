@@ -211,6 +211,17 @@ async function funilOuNadaFeito(deps: DepsDeEtapa, pipelineId: string): Promise<
   return etapas;
 }
 
+/** O funil fixo Pedidos (9263), onde nenhuma etapa é de ganho ou de perda. */
+async function ehFunilDePedidos(deps: DepsDeEtapa, pipelineId: string): Promise<boolean> {
+  const { data } = await deps.supabase
+    .from("crm_pipelines")
+    .select("system_kind")
+    .eq("organization_id", deps.organizationId)
+    .eq("id", pipelineId)
+    .maybeSingle();
+  return (data as { system_kind?: string | null } | null)?.system_kind === "pedidos";
+}
+
 /** Relê em vez de espelhar o que foi pedido: quem chama mostra o que o banco tem. */
 async function funilDepois(
   deps: DepsDeEtapa,
@@ -404,6 +415,17 @@ export async function atualizarEtapa(
   }
 
   const temMarcacao = pedido.is_won !== undefined || pedido.is_lost !== undefined;
+  // 9263 — etapa do Pedidos não vira de ganho nem de perda; o banco recusa
+  // (`trg_pedidos_sem_ganho_nem_perda`), e aqui sai a frase que a tela mostra.
+  if ((pedido.is_won === true || pedido.is_lost === true) && (await ehFunilDePedidos(deps, pipelineId))) {
+    throw new ApiError(
+      422,
+      "unprocessable_entity",
+      undefined,
+      deps.requestId,
+      "No funil Pedidos não há etapa de ganho nem de perda: todo pedido já foi ganho na cotação.",
+    );
+  }
   if (temMarcacao) {
     const veredito = validarMarcacao(etapas, stageId, pedido);
     if (!veredito.ok) {

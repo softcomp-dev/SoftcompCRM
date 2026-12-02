@@ -165,6 +165,29 @@ export async function encerraDemanda(
     );
   }
 
+  // 9263 — NO PEDIDOS NÃO SE GANHA NEM SE PERDE: o pedido nasce da cotação
+  // ganha, e a venda já foi contada lá. O funil não tem etapa de ganho nem de
+  // perda (o banco recusa criá-la), então sem esta recusa o caminho seguiria
+  // até "Pipeline não tem stage de fechamento", que não explica nada.
+  const { data: funilDoLead } = await supabase
+    .from("crm_pipelines")
+    .select("system_kind")
+    .eq("organization_id", ctx.organization_id)
+    .eq("id", (lead as { pipeline_id: string }).pipeline_id)
+    .maybeSingle();
+  if ((funilDoLead as { system_kind?: string | null } | null)?.system_kind === "pedidos") {
+    throw new ApiError(
+      422,
+      "order_has_no_outcome",
+      undefined,
+      ctx.requestId,
+      traduzir(
+        "No funil Pedidos não se marca ganho nem perda: todo pedido já foi ganho na cotação. Mova o pedido pelas etapas.",
+        ctx.idioma ?? "pt-BR",
+      ),
+    );
+  }
+
   if (input.parcial) {
     const recusaValor = recusaDoValorParcial(lead as Record<string, never>, input.parcial.value_cents);
     if (recusaValor) {

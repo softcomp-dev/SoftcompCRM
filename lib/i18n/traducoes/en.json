@@ -7279,6 +7279,7 @@
   "(negócio removido)": "(deal removed)",
   "Pedido criado no funil Pedidos": "Order created in the Orders pipeline",
   "Veio de uma cotação ganha": "Came from a won quote",
+  "No funil Pedidos não se marca ganho nem perda: todo pedido já foi ganho na cotação. Mova o pedido pelas etapas.": "In the Orders pipeline you don't mark won or lost: every order was already won in the quote. Move the order through the stages.",
   "Veio de outro funil": "Came from another pipeline",
   "Levado para outro funil": "Moved to another pipeline",
   "Levar para outro funil": "Move to another pipeline",
