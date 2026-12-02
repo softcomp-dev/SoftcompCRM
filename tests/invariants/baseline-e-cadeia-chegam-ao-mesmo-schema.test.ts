@@ -105,6 +105,11 @@ const MIGRATIONS_QUE_NAO_RODAM: Record<string, string> = {
     "cannot drop column needs_google_push of table calendar_appointments because other objects depend on it",
   "20260914170000_0243_chamada_de_api_tem_prazo_de_trava.sql":
     'role "authenticator" does not exist',
+  // A 9255 (telefone do time) troca o retorno de fn_resolve_inbound_number; o
+  // `create or replace` da 0347, com o retorno antigo, não troca tipo de retorno
+  // sobre a versão que o baseline já instalou. A própria 9255 faz drop + create
+  // mais adiante na cadeia, então o schema final é o mesmo.
+  "20260920001000_0347_modulo_voip.sql": "cannot change return type of existing function",
 };
 
 /**
@@ -511,7 +516,7 @@ function formata(lista: { linha: string; lado: "cadeia" | "espelho" }[]): string
 }
 
 describe("baseline e cadeia de migrations chegam ao mesmo schema", () => {
-  it("a cadeia inteira aplica sobre o estado de instalação, menos as 8 declaradas", () => {
+  it("a cadeia inteira aplica sobre o estado de instalação, menos as declaradas em MIGRATIONS_QUE_NAO_RODAM", () => {
     const medidas = resultado.falhas.map((f) => f.arquivo).sort();
     const declaradas = Object.keys(MIGRATIONS_QUE_NAO_RODAM).sort();
 
