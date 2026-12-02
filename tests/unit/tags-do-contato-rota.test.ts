@@ -63,7 +63,12 @@ async function chamaRota() {
 
 beforeEach(() => {
   logError.mockReset();
-  vi.mocked(requireRole).mockResolvedValue({ ok: true, org: { orgId: ORG, name: "Org", role: "agent" } } as never);
+  // A rota passou pela auth dual (#2855): a sessão também entrega o `user`.
+  vi.mocked(requireRole).mockResolvedValue({
+    ok: true,
+    user: { id: "u-1", idioma: "pt-BR" },
+    org: { orgId: ORG, name: "Org", role: "agent" },
+  } as never);
 });
 
 describe("GET /api/v1/contact-tags", () => {
