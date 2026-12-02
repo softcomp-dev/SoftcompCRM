@@ -109,10 +109,18 @@ jobs:
           sparse-checkout-cone-mode: false
 
       # `sim` constrói; `nao` pula os builds e o `imagens-ok` aceita o pulo.
-      # Fora de pull_request é SEMPRE `sim` — push na main e tag publicam, e
+      # Fora de pull_request é `sim` — push na main e tag publicam, e
       # publicar exige construir. Qualquer falha ao listar vira `sim` (constrói):
       # não saber o que mudou nunca pode virar "não precisa". A regra, e o
       # porquê de cada caminho, estão no cabeçalho do script.
+      #
+      # EXCEÇÃO DO FORK softcomp-dev/SoftcompCRM: push de BRANCH responde `nao`.
+      # Lá as instalações atualizam pelo NÚMERO da versão, e quem publica esse
+      # número é o `versao-automatica-do-fork.yml`, que dispara este workflow na
+      # tag `vX.Y.Z` a cada push na main. O build do push da branch (`latest`,
+      # `main`) rodava em paralelo com o da tag, para tags que nenhuma instalação
+      # do fork puxa — e disputava as mesmas máquinas, deixando os jobs da tag 4 a
+      # 7 minutos na fila (medido em 02/12/2026). No produto original nada muda.
       - name: O PR alcança alguma imagem?
         id: alcance
         env:
@@ -120,6 +128,9 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -uo pipefail
+          if [ "${GITHUB_REPOSITORY}" = "softcomp-dev/SoftcompCRM" ] && [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF_TYPE}" = "branch" ]; then
+            echo "imagem=nao" >> "$GITHUB_OUTPUT"; echo "fork: push de branch não publica — a versão sai pela tag (versao-automatica-do-fork.yml)"; exit 0
+          fi
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
             echo "imagem=sim" >> "$GITHUB_OUTPUT"; echo "evento ${GITHUB_EVENT_NAME}: constrói"; exit 0
           fi
@@ -170,7 +181,7 @@ jobs:
   # `imagens-ok` aceita o `skipped` dele SÓ em pull_request.
   build-and-push:
     needs: [a-tag-veio-da-main]
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && needs.a-tag-veio-da-main.outputs.imagem == 'sim'
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     concurrency:
       group: ${{ github.workflow }}-build-and-push-${{ matrix.name }}-${{ matrix.arch }}-${{ github.event.pull_request.number || github.ref }}${{ github.event_name == 'pull_request' && github.run_attempt != '1' && format('-reentrada-{0}', github.event.pull_request.head.sha) || '' }}
@@ -939,6 +950,19 @@ jobs:
           # O portão reprova antes de tudo: tag fora da main deixa os builds
           # `skipped`, e nenhum `skipped` abaixo pode ler isso como aceitável.
           [ "$PORTAO" = "success" ]
+          # `imagem=nao`: PR que não alcança imagem nenhuma, ou push de branch no
+          # fork softcomp-dev (ver o passo `alcance`). Os quatro pulados, e SÓ
+          # pulados — `failure` não é pulo. Linhas separadas, nunca `a && b`:
+          # sob `set -e` o primeiro termo de uma lista `&&` que falha NÃO
+          # derruba o script.
+          if [ "$ALCANCE" = "nao" ]; then
+            [ "$BUILD" = "skipped" ]
+            [ "$MANIFESTO" = "skipped" ]
+            [ "$APP" = "skipped" ]
+            [ "$FUNDO" = "skipped" ]
+            echo "imagem=nao — builds pulados de propósito (passo alcance de a-tag-veio-da-main)"
+            exit 0
+          fi
           # Em pull_request o build-and-push é sempre `skipped` (as mesmas
           # imagens são construídas pelos dois jobs de baixo). Fora de PR ele
           # publica, e só `success` serve.
@@ -949,19 +973,10 @@ jobs:
             [ "$BUILD" = "success" ]
             [ "$MANIFESTO" = "success" ]
           fi
-          # `skipped` dos jobs que sobem as imagens só é aceito com `imagem=nao`
-          # — PR que não alcança imagem nenhuma. Qualquer outra combinação
-          # exige `success`: é a mesma régua de antes, com uma porta só.
+          # `skipped` dos jobs que sobem as imagens só é aceito com `imagem=nao`,
+          # tratado acima. Aqui (`imagem=sim`) exige `success`.
           # As imagens de fundo entram na mesma exigência: worker ou scheduler que
           # não sobe (ou que sobe com o laço do event_log morto, #604) reprova o
           # check que a branch protection já espera — sem check novo obrigatório.
-          if [ "$EVENTO" = "pull_request" ] && [ "$ALCANCE" = "nao" ]; then
-            # Linhas separadas, nunca `a && b`: sob `set -e` o primeiro termo de
-            # uma lista `&&` que falha NÃO derruba o script.
-            [ "$APP" = "skipped" ]
-            [ "$FUNDO" = "skipped" ]
-            echo "PR não alcança imagem nenhuma — builds pulados (scripts/pr-mexe-na-imagem.sh)"
-          else
-            [ "$APP" = "success" ]
-            [ "$FUNDO" = "success" ]
-          fi
+          [ "$APP" = "success" ]
+          [ "$FUNDO" = "success" ]

@@ -7,7 +7,10 @@
  *   - `juntar-manifestos` pulado em pull_request — não há imagens publicadas
  *     nesse evento;
  *   - os jobs `*-sobe` pulados em pull_request que não alcança imagem nenhuma
- *     (`a-tag-veio-da-main` → `imagem=nao`, scripts/pr-mexe-na-imagem.sh).
+ *     (`a-tag-veio-da-main` → `imagem=nao`, scripts/pr-mexe-na-imagem.sh);
+ *   - os quatro pulados no push de branch do fork softcomp-dev/SoftcompCRM
+ *     (`imagem=nao` também), onde a versão sai pela tag do
+ *     `versao-automatica-do-fork.yml`.
  *
  * Toda porta que aceita `skipped` é uma porta por onde um desligamento passa
  * verde (é o buraco da issue #459, em gatilho-dos-jobs-de-entrega.test.ts).
@@ -89,11 +92,11 @@ describe("imagens-ok só aceita o pulo declarado", () => {
         "pull_request sim success skipped skipped success success",
         // PR que não alcança: tudo pulado, e SÓ pulado — `failure` não é pulo.
         "pull_request nao success skipped skipped skipped skipped",
-        // Fora de PR, a régua de antes: tudo `success`, qualquer que seja o
-        // output (fora de PR ele é sempre `sim`; `nao` aqui é impossível, e
-        // mesmo assim não abre porta).
+        // Fora de PR com `imagem=sim`: tudo `success`.
         "push sim success success success success success",
-        "push nao success success success success success",
+        // Fora de PR, `imagem=nao` só sai no push de branch do fork
+        // softcomp-dev (a versão é publicada pela tag): tudo pulado, e SÓ pulado.
+        "push nao success skipped skipped skipped skipped",
       ].sort(),
     );
   });

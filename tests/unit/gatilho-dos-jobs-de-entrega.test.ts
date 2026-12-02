@@ -88,10 +88,15 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
   },
   // Em pull_request ele só construía e descartava as MESMAS quatro imagens que os
   // dois jobs `*-sobe` já constroem — 4 builds Docker por push de PR sem medir
-  // nada a mais. A condição tira só o PR; o `imagens-ok` exige `success` dele
-  // em todo outro evento e aceita `skipped` só em pull_request.
+  // nada a mais. A condição tira o PR; o `imagens-ok` exige `success` dele
+  // em todo outro evento e aceita `skipped` só em pull_request ou com
+  // `imagem=nao`. Fora de PR, `imagem=nao` só existe no push de BRANCH do fork
+  // softcomp-dev/SoftcompCRM, onde a versão é publicada pela tag que o
+  // `versao-automatica-do-fork.yml` cria — e o build do push da branch era
+  // duplicado e disputava a fila com o da tag (medido em 02/12/2026).
   "publish-image.yml::build-and-push": {
-    condicao: "github.event_name != 'pull_request'",
+    condicao:
+      "github.event_name != 'pull_request' && needs.a-tag-veio-da-main.outputs.imagem == 'sim'",
     efeito:
       "Este job PUBLICA as quatro imagens no GHCR — é o artefato que o self-hoster instala. " +
       "Desligá-lo faz a tag existir sem imagem por trás dela.",
