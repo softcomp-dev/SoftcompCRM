@@ -130,7 +130,7 @@ export function criarBanco(): BancoEmMemoria {
           return { error: null };
         },
         createSignedUrl: async (caminho: string) => ({
-          data: { signedUrl: `https://storage.exemplo/${bucket}/${caminho}?token=x` },
+          data: { signedUrl: `https://storage.exemplo.test/${bucket}/${caminho}?token=x` },
           error: null,
         }),
       }),
