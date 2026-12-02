@@ -17746,6 +17746,7 @@ export const DICIONARIO: Traducoes = {
   "Ignorar aviso": {"es": "Ignorar aviso"},
   "Ao salvar, o preço do catálogo será aplicado de qualquer forma.": {"es": "Al guardar, el precio del catálogo se aplicará de todos modos."},
   "Preencha a descrição do item {n}.": {"es": "Rellena la descripción del elemento {n}."},
+  "Proposta salva.": {"es": "Propuesta guardada."},
   "O servidor recusou estes campos: {campos}.": {"es": "El servidor rechazó estos campos: {campos}."},
   "item mudou de preço no catálogo": {"es": "artículo cambió de precio en el catálogo"},
   "itens mudaram de preço no catálogo": {"es": "artículos cambiaron de precio en el catálogo"},

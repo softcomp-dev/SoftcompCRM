@@ -11,6 +11,8 @@ vi.mock("@/lib/api/client", () => ({ apiClient: { get, post: vi.fn(), patch: vi.
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
 vi.mock("./_components/AssistantPanel", () => ({ AssistantPanel: () => null }));
+const toastSuccess = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { success: toastSuccess } }));
 
 const PROPOSTA_BASE = {
   id: "p1",
@@ -466,5 +468,43 @@ describe("ProposalEditorClient — status por item (9261)", () => {
     expect(await screen.findByText("Aceito")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Status do item" })).not.toBeInTheDocument();
     expect(screen.getByText(/marque o negócio como Pedido/)).toBeInTheDocument();
+  });
+});
+
+/**
+ * O SALVAR QUE NÃO DIZIA NADA.
+ *
+ * O que o usuário viu: clicou em "Salvar" no fim da proposta e nada aconteceu
+ * na tela — nem confirmação, nem erro. A gravação que dava certo era muda, e a
+ * recusa aparecia no TOPO da página, fora da vista de quem estava lá embaixo.
+ */
+describe("ProposalEditorClient — o Salvar responde a quem clicou", () => {
+  beforeEach(() => {
+    get.mockReset();
+    toastSuccess.mockReset();
+    vi.mocked(apiClient.patch).mockReset();
+  });
+
+  it("gravação bem-sucedida confirma com 'Proposta salva.'", async () => {
+    rascunhoComItens([ITEM_DE_REFERENCIA]);
+    vi.mocked(apiClient.patch).mockResolvedValue({ data: { id: "p1", revision: 2, total_cents: 500000 } } as never);
+
+    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Salvar$/ }));
+
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Proposta salva."));
+  });
+
+  it("gravação recusada: não confirma, e o aviso vem DEPOIS do Total, perto do botão", async () => {
+    rascunhoComItens([ITEM_DE_REFERENCIA]);
+    vi.mocked(apiClient.patch).mockRejectedValue(new ApiError(409, "conflict", undefined, "req-1", "Conflito."));
+
+    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Salvar$/ }));
+
+    const alerta = await screen.findByRole("alert");
+    const total = screen.getByText("Total");
+    expect(total.compareDocumentPosition(alerta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 });

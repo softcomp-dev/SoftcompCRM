@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
@@ -308,6 +309,9 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
         },
       );
       setVersaoDoDocumento((n) => n + 1);
+      // Sem esta confirmação a gravação bem-sucedida era muda: o botão voltava
+      // de "Salvando…" para "Salvar" e a pessoa não sabia se tinha gravado.
+      toast.success(t("Proposta salva."));
       return true;
     } catch (e) {
       setErro(mensagemDaEdicaoRecusada(e));
@@ -463,12 +467,6 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
           placeholder={t("Título da proposta")}
         />
       </header>
-
-      {erro && (
-        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          {erro}
-        </div>
-      )}
 
       <DocumentoCanvas
         propostaId={id}
@@ -743,6 +741,16 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
         <div className="text-lg font-semibold">{t("Total")}</div>
         <div className="text-2xl font-bold tabular-nums">{formatCents(total, proposta.moeda)}</div>
       </div>
+
+      {/* O aviso mora junto dos botões que o produzem (Salvar, Enviar,
+          Descartar, Ver como o cliente recebe). No topo da página ele ficava
+          fora da tela de quem clicou lá embaixo, e a gravação recusada parecia
+          não ter acontecido. */}
+      {erro && (
+        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          {erro}
+        </div>
+      )}
 
       {proposta.status === "rascunho" && proposta.ultima_falha_envio && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
