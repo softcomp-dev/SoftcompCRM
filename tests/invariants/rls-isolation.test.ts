@@ -420,6 +420,14 @@ beforeAll(() => {
             values (v_org, 'sip.rls-invariant.test', 'rls-user', '\\x00'::bytea, '\\x00'::bytea, '\\x00'::bytea, '0000', 'org-' || v_org::text || '-trunk-endpoint');
         end if;
 
+        -- voip_trunk_status (migration 9256): o que o worker de voz fez com o
+        -- tronco. Uma linha por org (PK = organization_id), escrita so por
+        -- service_role; o seed roda como dono, entao grava direto.
+        if not exists (select 1 from public.voip_trunk_status where organization_id = v_org) then
+          insert into public.voip_trunk_status (organization_id, state)
+            values (v_org, 'pendente');
+        end if;
+
         -- phone_numbers (SIP module, #677): numeros (DID) que a org cadastrou
         -- pra receber ligacoes. 'number' e UNIQUE global, entao cada org
         -- precisa de um valor distinto -- sufixado pelo proprio v_org.
@@ -729,6 +737,10 @@ export const TABLES = [
   // existe trunk configurado); a ESCRITA exige admin (mesmo nivel de
   // ai_provider_credentials) e NAO e medida aqui.
   "voip_trunk_settings",
+  // migration 9256 — o estado do tronco SIP aplicado pelo worker de voz (hash
+  // da configuracao, erro da operadora). Leitura org-scoped para authenticated;
+  // a escrita e so de service_role e NAO e medida aqui.
+  "voip_trunk_status",
   // phone_numbers (SIP module, #677): numeros (DID) que recebem ligacao.
   // Leitura/escrita org-scoped (sem segundo eixo medido aqui -- ver a nota
   // de DIVIDA_RBAC_CONHECIDA em rbac-config-ia-canais.test.ts).
