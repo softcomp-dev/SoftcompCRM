@@ -36,6 +36,12 @@ export interface FunilEditavel {
    */
   is_client_pipeline?: boolean;
   is_archived: boolean;
+  /**
+   * Funil FIXO do sistema (migration 9262): `cotacao` | `pedidos`. Fixo não se
+   * arquiva, não se exclui e não troca de nome; as etapas seguem livres.
+   * Opcional pelo mesmo motivo de `is_client_pipeline`: ausente = não é fixo.
+   */
+  system_kind?: string | null;
   /** Opcional porque NENHUMA regra daqui a usa — ela só existe para a tela. */
   description?: string | null;
 }
@@ -118,6 +124,25 @@ export function nomeOcupadoPorAtivo(funis: FunilEditavel[], funilId: string): st
   return colisao?.name ?? null;
 }
 
+/** Funil fixo do sistema (Cotação/Pedidos, migration 9262). */
+export function ehFunilFixo(funil: Pick<FunilEditavel, "system_kind">): boolean {
+  return funil.system_kind != null && funil.system_kind !== "";
+}
+
+/**
+ * Recusa trocar o nome de um funil fixo (9262). O nome igual ao atual passa: a
+ * tela pode mandar o formulário inteiro de volta sem ter mudado nada.
+ *
+ * `{nome}` fica por preencher, como em `validarArquivamento`.
+ */
+export function validarNomeDeFixo(funil: FunilEditavel, nomeNovo: string): Resultado {
+  if (!ehFunilFixo(funil) || nomeNovo.trim() === funil.name) return { ok: true };
+  return {
+    ok: false,
+    erro: "«{nome}» é um funil fixo do sistema e o nome dele não muda. As etapas você ajusta à vontade.",
+  };
+}
+
 /**
  * Recusa o arquivamento que deixaria a operação sem quadro ou quebraria uma entrada de lead.
  *
@@ -133,6 +158,20 @@ export function validarArquivamento(
   const funil = funis.find((f) => f.id === funilId);
   if (!funil) {
     return { ok: false, erro: "Esse funil não está mais na sua lista. Recarregue a página e tente de novo." };
+  }
+
+  // 9262 — FIXO VEM ANTES DE TUDO: nenhuma das recusas abaixo tem saída para
+  // ele (eleger outro padrão, apontar formulário para outro lugar), porque
+  // nada que o usuário faça o torna removível. O banco recusa do mesmo jeito
+  // (`trg_proteger_funil_do_sistema`); aqui é a frase que a tela mostra.
+  // `{nome}` fica por preencher: a rota traduz e depois troca.
+  if (ehFunilFixo(funil)) {
+    return {
+      ok: false,
+      erro:
+        "«{nome}» é um funil fixo do sistema: ele não pode ser arquivado nem excluído. " +
+        "Se precisar de outro quadro, crie um funil novo.",
+    };
   }
 
   if (ativos(funis).filter((f) => f.id !== funilId).length === 0) {

@@ -24,6 +24,8 @@ export interface PipelineRow {
   description: string | null;
   is_default: boolean;
   is_archived: boolean;
+  /** Funil fixo do sistema (migration 9262): `cotacao` | `pedidos` | `null`. */
+  system_kind: string | null;
   position: number;
   vocabulary: Record<string, unknown> | null;
   settings: Record<string, unknown> | null;
@@ -51,7 +53,7 @@ export async function listPipelinesHandler(
   let query = supabase
     .from("crm_pipelines")
     .select(
-      "id, organization_id, name, slug, description, is_default, is_archived, position, vocabulary, settings, created_at, updated_at",
+      "id, organization_id, name, slug, description, is_default, is_archived, system_kind, position, vocabulary, settings, created_at, updated_at",
     )
     .eq("organization_id", ctx.organization_id)
     .order("position", { ascending: true });

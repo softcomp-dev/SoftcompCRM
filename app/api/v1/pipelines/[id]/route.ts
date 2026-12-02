@@ -30,6 +30,7 @@ import {
   updatesDeMarcaExclusiva,
   updatesDePadrao,
   validarArquivamento,
+  validarNomeDeFixo,
   validarNomeDeFunil,
   type FunilEditavel,
 } from "@/lib/pipelines/pipeline-editing";
@@ -172,6 +173,10 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx): Promise<Response> 
   }
 
   if (pedido.name !== undefined) {
+    const fixo = validarNomeDeFixo(alvo, pedido.name);
+    if (!fixo.ok) {
+      return fail("unprocessable_entity", t(fixo.erro).replace("{nome}", alvo.name), 422, { requestId });
+    }
     const veredito = validarNomeDeFunil(pedido.name, funis, pipelineId);
     if (!veredito.ok) return fail("unprocessable_entity", veredito.erro, 422, { requestId });
   }

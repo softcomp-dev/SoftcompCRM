@@ -11132,6 +11132,12 @@ export const DICIONARIO: Traducoes = {
   "Já existe um funil ativo chamado «{nome}». Renomeie um dos dois antes de tirar este funil do arquivo.": {
     es: "Ya existe un embudo activo llamado «{nome}». Renombra uno de los dos antes de desarchivar este embudo.",
   },
+  "«{nome}» é um funil fixo do sistema: ele não pode ser arquivado nem excluído. Se precisar de outro quadro, crie um funil novo.": {
+    es: "«{nome}» es un embudo fijo del sistema: no se puede archivar ni eliminar. Si necesitas otro tablero, crea un embudo nuevo.",
+  },
+  "«{nome}» é um funil fixo do sistema e o nome dele não muda. As etapas você ajusta à vontade.": {
+    es: "«{nome}» es un embudo fijo del sistema y su nombre no cambia. Las etapas las ajustas como quieras.",
+  },
   "«{nome}» é o funil de clientes: é para ele que vai o lead que já é cliente. Marque OUTRO funil como funil de clientes antes de arquivar este.": {
     es: "«{nome}» es el embudo de clientes: es hacia él a donde va el lead que ya es cliente. Marca OTRO embudo como embudo de clientes antes de archivar este.",
   },

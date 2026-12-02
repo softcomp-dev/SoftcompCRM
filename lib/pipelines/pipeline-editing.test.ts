@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   ETAPAS_INICIAIS,
+  ehFunilFixo,
   nomeOcupadoPorAtivo,
   podeExcluirDeVez,
   regrasQueApontamPara,
   updatesDeMarcaExclusiva,
   updatesDePadrao,
   validarArquivamento,
+  validarNomeDeFixo,
   validarNomeDeFunil,
   type DependenciasDoFunil,
   type FunilEditavel,
@@ -331,5 +333,45 @@ describe('ETAPAS_INICIAIS', () => {
     const slugs = ETAPAS_INICIAIS.map((e) => e.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9_-]{2,40}$/);
+  });
+});
+
+describe('funil fixo do sistema (9262)', () => {
+  const comFixos: FunilEditavel[] = [
+    { id: 'c', name: 'Cotação', slug: 'cotacao', position: 500, is_default: false, is_archived: false, system_kind: 'cotacao' },
+    { id: 'p', name: 'Pedidos', slug: 'pedidos', position: 1000, is_default: true, is_archived: false, system_kind: 'pedidos' },
+    { id: 'x', name: 'Extra', slug: 'extra', position: 2000, is_default: false, is_archived: false, system_kind: null },
+  ];
+
+  it('ehFunilFixo lê o system_kind, e ausente é "não é fixo"', () => {
+    expect(ehFunilFixo(comFixos[0]!)).toBe(true);
+    expect(ehFunilFixo(comFixos[2]!)).toBe(false);
+    expect(ehFunilFixo({})).toBe(false);
+  });
+
+  it('recusa arquivar o fixo, mesmo sem dependência nenhuma e não sendo o padrão', () => {
+    const r = validarArquivamento(comFixos, 'c', semDependencia);
+    expect(r.ok).toBe(false);
+    expect(r.ok === false && r.erro).toMatch(/fixo do sistema/);
+  });
+
+  it('a recusa do fixo vem ANTES da do padrão — "eleja outro padrão" não teria saída', () => {
+    const r = validarArquivamento(comFixos, 'p', semDependencia);
+    expect(r.ok === false && r.erro).toMatch(/fixo do sistema/);
+  });
+
+  it('recusa excluir de vez o fixo', () => {
+    const r = podeExcluirDeVez(comFixos, 'c', semDependencia);
+    expect(r.ok === false && r.erro).toMatch(/fixo do sistema/);
+  });
+
+  it('o funil extra continua arquivável', () => {
+    expect(validarArquivamento(comFixos, 'x', semDependencia).ok).toBe(true);
+  });
+
+  it('recusa renomear o fixo, mas aceita o mesmo nome (formulário reenviado)', () => {
+    expect(validarNomeDeFixo(comFixos[1]!, 'Vendas').ok).toBe(false);
+    expect(validarNomeDeFixo(comFixos[1]!, ' Pedidos ').ok).toBe(true);
+    expect(validarNomeDeFixo(comFixos[2]!, 'Outro nome').ok).toBe(true);
   });
 });

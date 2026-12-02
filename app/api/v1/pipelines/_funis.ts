@@ -30,7 +30,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 /** `position` entra: a reordenação calcula em cima dela. */
 const COLUNAS =
-  "id, name, slug, description, position, is_default, is_client_pipeline, is_archived";
+  "id, name, slug, description, position, is_default, is_client_pipeline, is_archived, system_kind";
 
 /**
  * Os funis da organização, na ordem da lista, arquivados inclusive.
@@ -104,6 +104,8 @@ export interface FunilDoCorpo {
   position: number;
   is_default: boolean;
   is_client_pipeline: boolean;
+  /** Funil fixo do sistema (9262): `cotacao` | `pedidos` | `null`. */
+  system_kind: string | null;
 }
 
 function paraATela(f: FunilEditavel): FunilDoCorpo {
@@ -119,6 +121,7 @@ function paraATela(f: FunilEditavel): FunilDoCorpo {
     // mostra o badge. Ausente é "não é o funil de clientes", que é a
     // verdade nesse banco.
     is_client_pipeline: f.is_client_pipeline ?? false,
+    system_kind: f.system_kind ?? null,
   };
 }
 
@@ -160,6 +163,16 @@ export function conflitoDoBanco(
   nomeDoFunil: string,
   requestId: string,
 ) {
+  // 9262 — a guarda do banco (`trg_proteger_funil_do_sistema`). A rota já
+  // recusa antes; chegar aqui é corrida com outra aba ou rota que não conferiu.
+  if (erro?.code === "PT403") {
+    return fail(
+      "unprocessable_entity",
+      `«${nomeDoFunil}» é um funil fixo do sistema: não pode ser arquivado, excluído nem renomeado.`,
+      422,
+      { requestId },
+    );
+  }
   if (erro?.code !== "23505") return null;
   return fail(
     "state_conflict",

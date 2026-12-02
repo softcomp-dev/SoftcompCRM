@@ -6027,5 +6027,7 @@
   "A apresentação do catálogo está desligada nesta empresa.": "此公司已关闭目录介绍。",
   "O áudio precisa ser OGG/Opus, WebM/Opus ou M4A válido.": "音频必须是有效的 OGG/Opus、WebM/Opus 或 M4A。",
   "Apresentação do catálogo pela IA": "AI 目录介绍",
-  "Cada produto pode ter uma apresentação em texto ou áudio, com fotos e preço, que o atendente de IA envia em sequência quando o cliente pede.": "每个产品都可以有文字或音频介绍（可含照片和价格），客户询问时由 AI 客服按顺序发送。"
+  "Cada produto pode ter uma apresentação em texto ou áudio, com fotos e preço, que o atendente de IA envia em sequência quando o cliente pede.": "每个产品都可以有文字或音频介绍（可含照片和价格），客户询问时由 AI 客服按顺序发送。",
+  "«{nome}» é um funil fixo do sistema: ele não pode ser arquivado nem excluído. Se precisar de outro quadro, crie um funil novo.": "«{nome}» 是系统固定的漏斗：不能归档或删除。如需其他看板，请新建一个漏斗。",
+  "«{nome}» é um funil fixo do sistema e o nome dele não muda. As etapas você ajusta à vontade.": "«{nome}» 是系统固定的漏斗，名称不可更改。阶段可以随意调整。"
 }
