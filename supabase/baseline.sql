@@ -73725,6 +73725,103 @@ create trigger trg_crm_lead_parcial_some_ao_reabrir
   for each row execute function public.fn_crm_lead_parcial_some_ao_reabrir();
 
 
+-- ---- Guarda do último admin (migration 9253) ----
+-- Rebaixar ou revogar o último admin ATIVO e ACEITO é recusado no banco
+-- (PT409 'ultimo_admin'), com trava por organização: duas remoções
+-- simultâneas não deixam mais a empresa sem administrador. Convite pendente
+-- não conta como admin. Só UPDATE; cascades de DELETE seguem livres.
+create or replace function public.fn_guarda_ultimo_admin()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_outros integer;
+begin
+  -- Só interessa quem ERA admin ativo e aceito e deixa de ser.
+  if old.role <> 'admin' or old.revoked_at is not null or old.accepted_at is null then
+    return new;
+  end if;
+  if new.role = 'admin' and new.revoked_at is null then
+    return new;
+  end if;
+
+  -- Trava por organização até o fim da transação: a segunda remoção espera a
+  -- primeira terminar e então conta já vendo o que ela gravou.
+  perform pg_advisory_xact_lock(hashtextextended('ultimo_admin:' || old.organization_id::text, 0));
+
+  select count(*) into v_outros
+    from public.user_organizations uo
+   where uo.organization_id = old.organization_id
+     and uo.id <> old.id
+     and uo.role = 'admin'
+     and uo.revoked_at is null
+     and uo.accepted_at is not null;
+
+  if v_outros = 0 then
+    raise exception 'ultimo_admin'
+      using errcode = 'PT409',
+            detail  = format('a organização %s ficaria sem administrador', old.organization_id),
+            hint    = 'Promova outra pessoa a administrador antes de rebaixar ou revogar esta.';
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function public.fn_guarda_ultimo_admin() from public, anon, authenticated;
+
+drop trigger if exists trg_guarda_ultimo_admin on public.user_organizations;
+create trigger trg_guarda_ultimo_admin
+  before update of role, revoked_at on public.user_organizations
+  for each row
+  execute function public.fn_guarda_ultimo_admin();
+
+notify pgrst, 'reload schema';
+
+-- ---- Interação registrada quebra o silêncio do negócio (migration 9254) ----
+-- `interaction_logged` (vendedor registrou que falou com o cliente) entra na
+-- lista positiva de fn_update_last_activity_at; `interaction_attempted` não.
+create or replace function public.fn_update_last_activity_at()
+  returns trigger
+  language plpgsql
+  set search_path to 'public', 'pg_temp'
+as $function$
+begin
+  -- LISTA POSITIVA: só isto conta como "alguém tocou este negócio". Tipo que
+  -- não está aqui NÃO quebra o silêncio — inclusive tipo que ainda não existe.
+  -- Ver o cabeçalho da 0079 antes de acrescentar linha nesta lista.
+  if new.type not in (
+    'ai_turn',              -- a IA falou com o cliente
+    'note',                 -- alguém registrou trabalho no negócio
+    'lead_edited',          -- humano mexeu nos dados
+    'stage_changed',        -- humano moveu o negócio
+    'next_action_approved', -- humano decidiu agir
+    -- (0235) Uma ligação ATENDIDA é interação, e das mais fortes: alguém falou
+    -- com o cliente. `voice_call_missed` NÃO entra: telefone que tocou sem
+    -- resposta é constatação de silêncio, não quebra dele.
+    'voice_call',
+    -- (9254) A interação que o vendedor REGISTROU à mão e em que falou com o
+    -- cliente (ligação do celular, reunião, visita, e-mail). Pela mesma régua,
+    -- `interaction_attempted` ("liguei e não atendeu") NÃO entra.
+    'interaction_logged'
+  ) then
+    return new;
+  end if;
+
+  update public.crm_leads
+     set last_activity_at = greatest(coalesce(last_activity_at, '-infinity'::timestamptz), new.performed_at)
+   where id = new.lead_id;
+
+  if new.contact_id is not null then
+    update public.contacts
+       set last_activity_at = greatest(coalesce(last_activity_at, '-infinity'::timestamptz), new.performed_at)
+     where id = new.contact_id;
+  end if;
+  return new;
+end$function$;
+
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -78660,102 +78757,6 @@ create index if not exists idx_user_organizations_sdr
   on public.user_organizations (organization_id)
   where sdr_since is not null;
 
-
--- ---- Guarda do último admin (migration 9253) ----
--- Rebaixar ou revogar o último admin ATIVO e ACEITO é recusado no banco
--- (PT409 'ultimo_admin'), com trava por organização: duas remoções
--- simultâneas não deixam mais a empresa sem administrador. Convite pendente
--- não conta como admin. Só UPDATE; cascades de DELETE seguem livres.
-create or replace function public.fn_guarda_ultimo_admin()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_outros integer;
-begin
-  -- Só interessa quem ERA admin ativo e aceito e deixa de ser.
-  if old.role <> 'admin' or old.revoked_at is not null or old.accepted_at is null then
-    return new;
-  end if;
-  if new.role = 'admin' and new.revoked_at is null then
-    return new;
-  end if;
-
-  -- Trava por organização até o fim da transação: a segunda remoção espera a
-  -- primeira terminar e então conta já vendo o que ela gravou.
-  perform pg_advisory_xact_lock(hashtextextended('ultimo_admin:' || old.organization_id::text, 0));
-
-  select count(*) into v_outros
-    from public.user_organizations uo
-   where uo.organization_id = old.organization_id
-     and uo.id <> old.id
-     and uo.role = 'admin'
-     and uo.revoked_at is null
-     and uo.accepted_at is not null;
-
-  if v_outros = 0 then
-    raise exception 'ultimo_admin'
-      using errcode = 'PT409',
-            detail  = format('a organização %s ficaria sem administrador', old.organization_id),
-            hint    = 'Promova outra pessoa a administrador antes de rebaixar ou revogar esta.';
-  end if;
-  return new;
-end;
-$$;
-
-revoke execute on function public.fn_guarda_ultimo_admin() from public, anon, authenticated;
-
-drop trigger if exists trg_guarda_ultimo_admin on public.user_organizations;
-create trigger trg_guarda_ultimo_admin
-  before update of role, revoked_at on public.user_organizations
-  for each row
-  execute function public.fn_guarda_ultimo_admin();
-
-notify pgrst, 'reload schema';
-
--- ---- Interação registrada quebra o silêncio do negócio (migration 9254) ----
--- `interaction_logged` (vendedor registrou que falou com o cliente) entra na
--- lista positiva de fn_update_last_activity_at; `interaction_attempted` não.
-create or replace function public.fn_update_last_activity_at()
-  returns trigger
-  language plpgsql
-  set search_path to 'public', 'pg_temp'
-as $function$
-begin
-  -- LISTA POSITIVA: só isto conta como "alguém tocou este negócio". Tipo que
-  -- não está aqui NÃO quebra o silêncio — inclusive tipo que ainda não existe.
-  -- Ver o cabeçalho da 0079 antes de acrescentar linha nesta lista.
-  if new.type not in (
-    'ai_turn',              -- a IA falou com o cliente
-    'note',                 -- alguém registrou trabalho no negócio
-    'lead_edited',          -- humano mexeu nos dados
-    'stage_changed',        -- humano moveu o negócio
-    'next_action_approved', -- humano decidiu agir
-    -- (0235) Uma ligação ATENDIDA é interação, e das mais fortes: alguém falou
-    -- com o cliente. `voice_call_missed` NÃO entra: telefone que tocou sem
-    -- resposta é constatação de silêncio, não quebra dele.
-    'voice_call',
-    -- (9254) A interação que o vendedor REGISTROU à mão e em que falou com o
-    -- cliente (ligação do celular, reunião, visita, e-mail). Pela mesma régua,
-    -- `interaction_attempted` ("liguei e não atendeu") NÃO entra.
-    'interaction_logged'
-  ) then
-    return new;
-  end if;
-
-  update public.crm_leads
-     set last_activity_at = greatest(coalesce(last_activity_at, '-infinity'::timestamptz), new.performed_at)
-   where id = new.lead_id;
-
-  if new.contact_id is not null then
-    update public.contacts
-       set last_activity_at = greatest(coalesce(last_activity_at, '-infinity'::timestamptz), new.performed_at)
-     where id = new.contact_id;
-  end if;
-  return new;
-end$function$;
 
 -- ---- número da cotação ou do pedido do negócio (migration 9260) ----
 -- Bloco IDÊNTICO ao da migration 9260 (colunas → CHECKs → comentários →
