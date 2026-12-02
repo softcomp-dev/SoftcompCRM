@@ -140,7 +140,7 @@ DeskcommCRM é um sistema operacional de vendas open source com agentes de IA na
 - Action audit obrigatória: `lgpd.data_request_received`, `lgpd.export_generated`, `lgpd.redact_executed`, `lgpd.consent_changed`
 
 ### WAHA
-- Imagem NOWEB pinada por arquitetura: `latest-2026.7.2` em x86 e `noweb-arm-2026.7.2` em ARM64. A prova local criou duas sessões CORE simultâneas até `SCAN_QR_CODE`; não prova pairing, duas contas `WORKING` nem envio. Não bloquear segunda sessão por tier: conferir resposta estruturada e pós-condição da operação.
+- Imagem NOWEB pinada por arquitetura; a tag em vigor sai de `grep -A4 '^imagem_waha_padrao_para_arquitetura' hostgator-setup-kit/_common.sh`, não desta linha. **Pino velho envelhece por fora:** o WhatsApp recusa WhatsApp Web antigo, e em 02/12/2026 o `2026.7.2` deixava toda sessão em `STARTING` com `Connection Failure` (QR nunca aparece), enquanto o `2026.11.1` chegava a `SCAN_QR_CODE` no mesmo servidor. Sintoma de QR que não aparece com `STARTING` eterno: leia `wa.version` no log do WAHA antes de culpar a rede. O `update.sh` troca pino padrão antigo pelo de hoje (`waha_pin_padrao_antigo`). A prova do `2026.11.1` foi quatro sessões CORE simultâneas em `SCAN_QR_CODE` numa VPS x86; não prova pairing, duas contas `WORKING` nem envio. Não bloquear segunda sessão por tier: conferir resposta estruturada e pós-condição da operação.
 - Engine NOWEB default; WEBJS apenas se precisar stickers animados / botões
 - Auth: env do WAHA recebe **hash SHA512 hex** da api key; cliente envia plaintext em `X-Api-Key`
 - Webhooks: HMAC SHA512 com `crypto.timingSafeEqual`
