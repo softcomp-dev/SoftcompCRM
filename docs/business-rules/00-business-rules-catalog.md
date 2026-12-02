@@ -60,12 +60,14 @@ owner: Rafael Melgaço
 - **Enforcement**: Edge function / middleware.
 - **Exceção**: Webhooks externos (Nuvemshop) usam path token único por tenant em vez de subdomain.
 
-### T-06 — Tenant criado vem com pipeline default seedado
-- **Origem**: Sub-PRD 01 §3.7 + Sub-PRD 04 §3.3
+### T-06 — Tenant criado vem com os funis fixos "Cotação" e "Pedidos"
+- **Origem**: Sub-PRD 01 §3.7 + Sub-PRD 04 §3.3; funis fixos por decisão do dono do fork em 02/12/2026 (migration 9262)
 - **Tipo**: Hard constraint
-- **Regra**: GIVEN nova organização criada; WHEN transação de criação commita; THEN trigger `fn_seed_default_pipeline_for_org` cria pipeline "Pedidos" com 7 stages canônicas e-commerce em ordem.
-- **Enforcement**: DB trigger.
-- **Exceção**: Tenant criado via migration de import (data lift de cliente legado) — migration pode pular o seed e popular pipelines manualmente.
+- **Regra**: GIVEN nova organização criada; WHEN transação de criação commita; THEN trigger `fn_seed_default_pipeline_for_org` chama `fn_garantir_funis_do_sistema`, que cria "Cotação" (`system_kind = 'cotacao'`, 6 etapas) e "Pedidos" (`system_kind = 'pedidos'`, as 8 etapas de e-commerce, funil padrão). Organização que já existia ganha os dois pelo backfill da 9262 — adotando o funil de slug `cotacao`/`pedidos` se já houver um.
+- **Funil fixo não sai**: para os papéis do PostgREST (tela, API, servidor do app), `trg_proteger_funil_do_sistema` recusa excluir, arquivar, renomear, trocar o slug ou desmarcar um funil fixo (PT403); a rota `/api/v1/pipelines/[id]` recusa antes com frase legível (`lib/pipelines/pipeline-editing.ts`), e a lista em `/app/kanban` não oferece essas ações. As ETAPAS seguem livres; padrão, funil de clientes e posição também. Excluir a organização leva os dois na cascata.
+- **Onboarding**: o passo "funil" não reescreve funil fixo — o quadro do ramo nasce num funil novo, que vira o padrão (`fn_aplicar_quadro_do_onboarding`).
+- **Enforcement**: DB trigger + índice `uniq_crm_pipelines_org_system_kind`. Prova: `tests/invariants/funis-fixos-cotacao-e-pedidos.test.ts`.
+- **Exceção**: o dono do banco (`postgres`: migration, manutenção, invariantes) não é barrado — mesma régua da auditoria append-only.
 
 ### T-07 — `webhook_path_token` é único globalmente
 - **Origem**: Sub-PRD 03 §3.3
