@@ -9,7 +9,7 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { ArrowLeft, Handshake } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLeadTimeline } from "@/hooks/leads/useLeadTimeline";
 import type { Lead } from "@/lib/types/leads";
@@ -224,11 +224,17 @@ export function LeadDossier({
             `pr-14` deixa o X da gaveta (canto superior direito) livre. */}
         <SheetHeader className="space-y-0 border-b border-border px-4 py-3 pr-14 text-left sm:px-6 sm:pr-14">
           <div className="flex items-start gap-3">
-            <SheetClose asChild>
-              <Button variant="ghost" size="icon" aria-label={t("Voltar ao funil")} className="shrink-0">
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-            </SheetClose>
+            {/* Fecha pelo MESMO `onOpenChange` do X e do Esc — quem monta é
+                quem decide o que fechar significa (limpar o `?lead=`, etc.). */}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("Voltar ao funil")}
+              className="shrink-0"
+              onClick={() => onOpenChange(false)}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
             <div
               aria-hidden
               className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent sm:flex"
