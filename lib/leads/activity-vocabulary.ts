@@ -191,6 +191,16 @@ export type ActivityType =
    */
   | "moved_from_pipeline"
   /**
+   * A COTAÇÃO GANHA GEROU O PEDIDO (migration 9263) — linha na cotação, com
+   * `payload.pedido_lead_id`. O outro lado é `created_from_quote`, no pedido.
+   *
+   * ⚠️ O emissor é SQL (`fn_pedido_da_cotacao_ganha`), como `contacts_merged`:
+   * a função grava o literal. Renomear aqui exige renomear lá.
+   */
+  | "order_created_from_quote"
+  /** O pedido nasceu de uma cotação ganha (9263) — `payload.cotacao_lead_id`. Emissor SQL. */
+  | "created_from_quote"
+  /**
    * O negócio nasceu da TRANSFERÊNCIA ENTRE EMPRESAS
    * (`POST /api/v1/leads/[id]/transferir-empresa`). É a linha que abre a
    * história no destino; o outro lado é a `demand_closed` da origem, com a razão
@@ -376,6 +386,8 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   // ter mudado de contato sem ninguém tê-lo movido.
   contacts_merged: "Contatos duplicados juntados",
   moved_from_pipeline: "Veio de outro funil",
+  order_created_from_quote: "Pedido criado no funil Pedidos",
+  created_from_quote: "Veio de uma cotação ganha",
   transferred_from_organization: "Veio de outra empresa",
   proposal_drafted: "Rascunho de proposta criado",
   proposal_sent: "Proposta enviada",

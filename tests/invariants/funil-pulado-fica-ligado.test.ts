@@ -5,8 +5,8 @@ import { sql, lastLine } from "./gov-helpers";
 /**
  * O PASSO "FUNIL" PULADO NÃO DEIXA A ORGANIZAÇÃO COM O QUADRO MUDO (issue #2451).
  *
- * `trg_seed_default_pipeline_for_org` semeia o funil "Pedidos" com 8 etapas de
- * e-commerce e NENHUMA com `agent_stage_hint`. O passo do wizard troca esse
+ * O funil PADRÃO semeado é a "Cotação" (9263), com 6 etapas e NENHUMA com
+ * `agent_stage_hint`. O passo do wizard troca esse
  * quadro por um do ramo do negócio (a 0156) — mas o mesmo passo tem "Pular por
  * enquanto", e `pularQuadro` só grava `funil.skipped` no estado do onboarding.
  * Quem pula termina a instalação com `coberturaDoFunil()` em `mudo: true`: o
@@ -18,12 +18,10 @@ import { sql, lastLine } from "./gov-helpers";
  * helper: conserto que só existe numa função que ninguém chama deixa este
  * arquivo vermelho, que é onde ele tem de ficar.
  *
- * O mapeamento: `Aguardando pagamento` negocia, `Pago` ganha, `Cancelado`
- * perde. A 0084 só derivou won/lost de is_won/is_lost; negotiating em
- * 'Aguardando pagamento' é decisão da 0621, possível porque a etapa foi
- * semeada pelo próprio sistema, não nomeada pelo tenant. `Carrinho abandonado`,
- * `Em separação`, `Enviado`, `Entregue` e `Pós-venda` não têm equivalente no
- * funil do agente. Forçar um deles seria inventar semântica que o tenant não
+ * O mapeamento (9263, que trocou o padrão do Pedidos para a Cotação):
+ * `Em negociação` negocia, `Aprovada` ganha, `Recusada` perde. `Nova
+ * solicitação`, `Em elaboração` e `Enviada` não têm equivalente no funil do
+ * agente. Forçar um deles seria inventar semântica que o tenant não
  * declarou; `null` é estado legítimo (0084).
  *
  * ⚠️ CADA CASO MONTA O PRÓPRIO TENANT, com slug próprio — mesma razão da 0156:
@@ -77,7 +75,7 @@ describe("2451 · quem pula o passo do funil não fica com o agente mudo", () =>
     const { org, pipeline } = criarTenant("inv-2451-pulado");
 
     // A precondição do defeito: nasce mudo, como a medição da 0156.
-    expect(quadro(pipeline)).toBe("8|0");
+    expect(quadro(pipeline)).toBe("6|0");
 
     pularOPassoDoFunil(org);
 
@@ -89,8 +87,8 @@ describe("2451 · quem pula o passo do funil não fica com o agente mudo", () =>
       ),
     ).toBe("true");
 
-    // E o funil semeado nasce ligado: 8 colunas, 3 com passo do agente.
-    expect(quadro(pipeline)).toBe("8|3");
+    // E o funil semeado nasce ligado: 6 colunas, 3 com passo do agente.
+    expect(quadro(pipeline)).toBe("6|3");
   });
 
   it("liga o passo que a coluna significa, e só esse", () => {
@@ -105,8 +103,8 @@ describe("2451 · quem pula o passo do funil não fica com o agente mudo", () =>
       `),
     );
     expect(estado).toBe(
-      "Carrinho abandonado/-, Aguardando pagamento/negotiating, Pago/won, " +
-        "Em separação/-, Enviado/-, Entregue/-, Pós-venda/-, Cancelado/lost",
+      "Nova solicitação/-, Em elaboração/-, Enviada/-, " +
+        "Em negociação/negotiating, Aprovada/won, Recusada/lost",
     );
 
     // A régua que a tela do agente lê (`coberturaDoFunil`): com 'negotiating'
@@ -131,8 +129,8 @@ describe("2451 · quem pula o passo do funil não fica com o agente mudo", () =>
 
     pularOPassoDoFunil(a.org);
 
-    expect(quadro(a.pipeline)).toBe("8|3");
-    expect(quadro(b.pipeline)).toBe("8|0");
+    expect(quadro(a.pipeline)).toBe("6|3");
+    expect(quadro(b.pipeline)).toBe("6|0");
   });
 
   it("pular de novo é idempotente: nada muda e nada duplica", () => {
@@ -140,13 +138,13 @@ describe("2451 · quem pula o passo do funil não fica com o agente mudo", () =>
     pularOPassoDoFunil(org);
     pularOPassoDoFunil(org);
 
-    expect(quadro(pipeline)).toBe("8|3");
+    expect(quadro(pipeline)).toBe("6|3");
     expect(
       lastLine(
         sql(`select count(*)::text from public.crm_stages
               where pipeline_id = '${pipeline}'::uuid;`),
       ),
-    ).toBe("8");
+    ).toBe("6");
   });
 });
 
@@ -154,18 +152,18 @@ describe("2451 · o pulo não reescreve o que alguém já mapeou", () => {
   it("hint manual na própria etapa é preservado", () => {
     const { org, pipeline } = criarTenant("tri-2663-manual");
     sql(`update public.crm_stages set agent_stage_hint = 'qualified'
-          where pipeline_id = '${pipeline}'::uuid and slug = 'aguardando_pagamento';`);
+          where pipeline_id = '${pipeline}'::uuid and slug = 'em_negociacao';`);
     pularOPassoDoFunil(org);
     expect(
       lastLine(sql(`select string_agg(slug || '/' || coalesce(agent_stage_hint,'-'), ',' order by position)
                      from public.crm_stages where pipeline_id = '${pipeline}'::uuid;`)),
-    ).toBe("carrinho_abandonado/-,aguardando_pagamento/qualified,pago/won,em_separacao/-,enviado/-,entregue/-,pos_venda/-,cancelado/lost");
+    ).toBe("nova_solicitacao/-,em_elaboracao/-,enviada/-,em_negociacao/qualified,aprovada/won,recusada/lost");
   });
 
   it("passo já ocupado por outra etapa: o pulo não levanta erro e não duplica", () => {
     const { org, pipeline } = criarTenant("tri-2663-colisao");
     sql(`update public.crm_stages set agent_stage_hint = 'negotiating'
-          where pipeline_id = '${pipeline}'::uuid and slug = 'enviado';`);
+          where pipeline_id = '${pipeline}'::uuid and slug = 'enviada';`);
     pularOPassoDoFunil(org);
     expect(
       lastLine(sql(`select coalesce(onboarding_state->'funil'->>'skipped','(ausente)') from public.organizations where id='${org}'::uuid;`)),
@@ -173,14 +171,14 @@ describe("2451 · o pulo não reescreve o que alguém já mapeou", () => {
     expect(
       lastLine(sql(`select string_agg(slug || '/' || coalesce(agent_stage_hint,'-'), ',' order by position)
                      from public.crm_stages where pipeline_id = '${pipeline}'::uuid;`)),
-    ).toBe("carrinho_abandonado/-,aguardando_pagamento/-,pago/won,em_separacao/-,enviado/negotiating,entregue/-,pos_venda/-,cancelado/lost");
+    ).toBe("nova_solicitacao/-,em_elaboracao/-,enviada/negotiating,em_negociacao/-,aprovada/won,recusada/lost");
   });
 
-  it("Pago que deixou de ser etapa de ganho não recebe won", () => {
+  it("Aprovada que deixou de ser etapa de ganho não recebe won", () => {
     const { org, pipeline } = criarTenant("tri-2663-semganho");
     sql(`update public.crm_stages set is_won = false
-          where pipeline_id = '${pipeline}'::uuid and slug = 'pago';`);
+          where pipeline_id = '${pipeline}'::uuid and slug = 'aprovada';`);
     pularOPassoDoFunil(org);
-    expect(quadro(pipeline)).toBe("8|2");
+    expect(quadro(pipeline)).toBe("6|2");
   });
 });

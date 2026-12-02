@@ -3228,7 +3228,7 @@
   "colunas é o máximo — mais que isso não cabe na tela do celular.": "列数已达上限——再多就放不下手机屏幕了。",
   "O que veio na instalação": "安装时自带的",
   "Este é o quadro padrão, feito para loja online. Ao continuar, ele é substituído pelo de cima.": "这是默认看板，专为在线商店制作。继续后，它会被上面的看板替换。",
-  "Este é um funil fixo do sistema, assim como o de Cotação, e continua na sua lista. Ao continuar, o quadro de cima vira um funil novo e passa a ser o principal.": "这是系统固定的漏斗，和“报价”漏斗一样，会一直保留在你的列表中。继续后，上面的看板会成为一个新漏斗，并成为主漏斗。",
+  "Este é um funil fixo do sistema e continua na sua lista. Ao continuar, o quadro de cima vira um funil novo e passa a ser o principal.": "这是系统固定的漏斗，会一直保留在你的列表中。继续后，上面的看板会成为一个新漏斗，并成为主漏斗。",
   "Prefiro começar de um modelo pronto": "我更想从现成模板开始",
   "Dê um nome à coluna em branco.": "请给空白列命名。",
   "Usar este quadro": "使用此看板",
@@ -6031,5 +6031,7 @@
   "Funil fixo do sistema: não pode ser renomeado, arquivado nem excluído.": "系统固定漏斗：不能重命名、归档或删除。",
   "Funil fixo": "固定漏斗",
   "«{nome}» é um funil fixo do sistema: ele não pode ser arquivado nem excluído. Se precisar de outro quadro, crie um funil novo.": "«{nome}» 是系统固定的漏斗：不能归档或删除。如需其他看板，请新建一个漏斗。",
-  "«{nome}» é um funil fixo do sistema e o nome dele não muda. As etapas você ajusta à vontade.": "«{nome}» 是系统固定的漏斗，名称不可更改。阶段可以随意调整。"
+  "«{nome}» é um funil fixo do sistema e o nome dele não muda. As etapas você ajusta à vontade.": "«{nome}» 是系统固定的漏斗，名称不可更改。阶段可以随意调整。",
+  "Pedido criado no funil Pedidos": "已在“订单”漏斗中创建订单",
+  "Veio de uma cotação ganha": "来自已赢得的报价"
 }

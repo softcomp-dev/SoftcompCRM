@@ -73,7 +73,8 @@ describe("0156 · o quadro montado no onboarding", () => {
       sql(`select count(*)::text || '|' || count(*) filter (where agent_stage_hint is not null)::text
              from public.crm_stages where pipeline_id = '${pipeline}'::uuid;`),
     );
-    expect(linha).toBe("8|0");
+    // Desde a 9263 o padrão semeado é a COTAÇÃO (6 etapas).
+    expect(linha).toBe("6|0");
   });
 
   it("o funil semeado e o montado no onboarding chamam o card de Negócio (9080)", () => {
@@ -102,8 +103,8 @@ describe("0156 · o quadro montado no onboarding", () => {
                from public.crm_pipelines where id = '${id}'::uuid;`),
       );
     expect(quem(doRamo)).toBe("Agendamentos|-|true");
-    expect(quem(pipeline)).toBe("Pedidos|pedidos|false");
-    expect(contarEtapas(pipeline)).toBe("8");
+    expect(quem(pipeline)).toBe("Cotação|cotacao|false");
+    expect(contarEtapas(pipeline)).toBe("6");
   });
 
   it("troca o quadro inteiro e ensina o destino de cada coluna", () => {

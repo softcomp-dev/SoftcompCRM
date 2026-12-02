@@ -43,7 +43,7 @@ function comoPapel(papel: "service_role" | "authenticated", comando: string): st
 }
 
 describe("9262 · os funis fixos Cotação e Pedidos", () => {
-  it("organização nova nasce com os dois, Pedidos padrão e com as 8 etapas de sempre", () => {
+  it("organização nova nasce com os dois, Cotação padrão (9263) e Pedidos com as 8 etapas de sempre", () => {
     const org = criarOrg("inv-9262-nova");
     const linha = lastLine(
       sql(`select string_agg(p.name || ':' || p.system_kind || ':' || p.is_default::text || ':' ||
@@ -51,7 +51,7 @@ describe("9262 · os funis fixos Cotação e Pedidos", () => {
                              ' | ' order by p.position)
              from public.crm_pipelines p where p.organization_id = '${org}'::uuid;`),
     );
-    expect(linha).toBe("Cotação:cotacao:false:6 | Pedidos:pedidos:true:8");
+    expect(linha).toBe("Cotação:cotacao:true:6 | Pedidos:pedidos:false:8");
   });
 
   it("um de cada por organização — o banco recusa o segundo", () => {

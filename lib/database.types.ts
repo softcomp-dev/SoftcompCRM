@@ -7036,6 +7036,7 @@ export type Database = {
           partial_original_value_cents: number | null;
           partial_reason: string | null;
           organization_id: string;
+          origin_quote_lead_id: string | null;
           owner_agent_id: string | null;
           owner_kind: string | null;
           owner_user_id: string | null;
@@ -7079,6 +7080,7 @@ export type Database = {
           partial_original_value_cents?: number | null;
           partial_reason?: string | null;
           organization_id: string;
+          origin_quote_lead_id?: string | null;
           owner_agent_id?: string | null;
           owner_kind?: string | null;
           owner_user_id?: string | null;
@@ -7121,6 +7123,7 @@ export type Database = {
           partial_original_value_cents?: number | null;
           partial_reason?: string | null;
           organization_id?: string;
+          origin_quote_lead_id?: string | null;
           owner_agent_id?: string | null;
           owner_kind?: string | null;
           owner_user_id?: string | null;

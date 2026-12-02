@@ -197,7 +197,7 @@ export function QuadroClient({
           <p className="mt-2 text-xs text-muted-foreground">
             {atual.fixo
               ? t(
-                  "Este é um funil fixo do sistema, assim como o de Cotação, e continua na sua lista. Ao continuar, o quadro de cima vira um funil novo e passa a ser o principal.",
+                  "Este é um funil fixo do sistema e continua na sua lista. Ao continuar, o quadro de cima vira um funil novo e passa a ser o principal.",
                 )
               : t("Este é o quadro padrão, feito para loja online. Ao continuar, ele é substituído pelo de cima.")}
           </p>

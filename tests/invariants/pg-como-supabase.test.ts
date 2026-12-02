@@ -36,8 +36,12 @@ beforeAll(async () => {
      values ($1, 'org-adaptador', 'Adaptador LTDA', 'Adaptador') on conflict (id) do nothing`,
     [ORG],
   );
-  // O trigger fn_seed_default_pipeline_for_org já criou "Pedidos". Estes são
-  // funis EXTRA, com `position` fora de ordem alfabética de propósito.
+  // O gatilho de seed cria os funis FIXOS "Cotação" e "Pedidos" (9262). Eles
+  // saem daqui: os casos abaixo medem ordem e comparação sobre os três extras,
+  // e um fixo com `position` 500/1000 entraria no `gt`/`desc` de qualquer um.
+  // `postgres` não é barrado pela guarda dos fixos (só os papéis do PostgREST).
+  await pool.query("delete from crm_pipelines where organization_id = $1 and system_kind is not null", [ORG]);
+  // Funis EXTRA, com `position` fora de ordem alfabética de propósito.
   await pool.query(
     `insert into crm_pipelines (organization_id, name, slug, is_default, position) values
        ($1, 'Zulu',  'zulu',  false, 10),
