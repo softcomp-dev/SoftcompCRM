@@ -100,7 +100,17 @@ update_sh_da() {  # update_sh_da <tag> — caminho de uma cópia do update.sh da
   if ! git -C "$ROOT" rev-parse -q --verify "refs/tags/$1^{commit}" >/dev/null; then
     local profundidade=""
     [ "$(git -C "$ROOT" rev-parse --is-shallow-repository)" = true ] && profundidade="--depth=1"
-    git -C "$ROOT" fetch -q --no-tags $profundidade "$origem_das_tags" "+refs/tags/$1:refs/tags/$1"
+    # Fork com release PRÓPRIA responde pela sua última release, mas pode não ter
+    # as tags históricas do produto (a v1.63.0 fixa acima): sem elas a busca
+    # morria com "couldn't find remote ref". Faltando no remoto de origem, a tag
+    # é buscada no repositório do produto — ela é imutável e é a mesma em todo
+    # clone. `CONFERENCIA_KIT_PRODUTO` troca o endereço (espelho, rede fechada).
+    if ! git -C "$ROOT" fetch -q --no-tags $profundidade "$origem_das_tags" "+refs/tags/$1:refs/tags/$1" 2>/dev/null; then
+      local produto="${CONFERENCIA_KIT_PRODUTO:-https://github.com/melgarafael/DeskcommCRM.git}"
+      [ "$produto" = "$origem_das_tags" ] && return 1
+      echo "  · $1 não está em $origem_das_tags; buscando no repositório do produto" >&2
+      git -C "$ROOT" fetch -q --no-tags $profundidade "$produto" "+refs/tags/$1:refs/tags/$1"
+    fi
   fi
   git -C "$ROOT" show "$1:hostgator-setup-kit/update.sh" > "$TMP/$1"
   printf '%s' "$TMP/$1"
