@@ -33,9 +33,19 @@ A regra mora em `lib/propostas/status-do-item.ts`, e o servidor confere de novo.
 - **"Marcar como aceita/recusada" continua valendo.** A decisão inteira aplica o
   status aos itens que ainda estavam pendentes; o item que alguém já tinha decidido um
   a um fica como está.
+- **A decisão fecha o negócio** (decisão do dono do fork, 02/12/2026;
+  `lib/propostas/negocio-pela-proposta.ts`). Aceita com todos os itens aceitos: o
+  negócio vira **ganho**. Aceita com algum item recusado: **ganho parcial**, com o
+  valor vendido e os itens recusados no motivo. Recusada: **perdido** (motivo canônico
+  `other`, a frase com o motivo na timeline). Passa pelo mesmo fecho do botão
+  (`encerraDemanda`), então campos obrigatórios e motivo de ganho exigidos valem; se o
+  fecho recusar, o negócio fica aberto com a linha "A proposta não fechou o negócio"
+  dizendo o que falta. Só fecha negócio aberto, e nunca no funil Pedidos. No funil
+  Cotação, o ganho cria o pedido no funil Pedidos (migration 9263).
 - **O valor do negócio vira a soma do que foi vendido** (aceito, em produção e
   entregue), com a mesma conta do total da proposta. O total original continua na
-  proposta. A recusa não mexe no valor (spec §16.2).
+  proposta. A recusa não mexe no valor (spec §16.2). O fecho roda ANTES dessa
+  sincronização, porque o ganho parcial compara o vendido com o valor previsto.
 - **O item recusado não entra no pedido**, e nada volta a pendente depois da cotação.
 - **Produção e entrega só existem no pedido.** Com a proposta aceita num negócio que
   ainda está como Cotação, a tela mostra a dica de marcar o negócio como Pedido.
