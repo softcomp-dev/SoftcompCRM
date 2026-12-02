@@ -4742,6 +4742,7 @@
   "colunas é o máximo — mais que isso não cabe na tela do celular.": "columns is the max — any more won't fit on a phone screen.",
   "O que veio na instalação": "What came with the installation",
   "Este é o quadro padrão, feito para loja online. Ao continuar, ele é substituído pelo de cima.": "This is the default board, made for online stores. If you continue, it'll be replaced by the one above.",
+  "Este é um funil fixo do sistema, assim como o de Cotação, e continua na sua lista. Ao continuar, o quadro de cima vira um funil novo e passa a ser o principal.": "This is a fixed system pipeline, just like Quotes, and it stays in your list. If you continue, the board above becomes a new pipeline and turns into the main one.",
   "Prefiro começar de um modelo pronto": "I'd rather start from a ready-made template",
   "Dê um nome à coluna em branco.": "Give the blank column a name.",
   "Usar este quadro": "Use this board",

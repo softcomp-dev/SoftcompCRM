@@ -15,7 +15,7 @@ import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildModel, chaveDePlataforma } from "@/lib/ai/runtime/agent";
 import { loadCredential } from "@/lib/ai/credentials";
-import { slugDeNome } from "@/lib/leads/stage-editing";
+import { chaveDeNome, slugDeNome } from "@/lib/leads/stage-editing";
 import {
   etapasParaGravar,
   normalizarProposta,
@@ -25,11 +25,16 @@ import {
 import { escolherPacotePorTexto, sugerirFunil, type Sugestao } from "@/lib/onboarding/sugerir-funil";
 import { requireOnboardingCtx, patchOnboardingState, loadOnboardingState, OnboardingError } from "./_shared";
 
-/** O funil que o gatilho semeou — o que a pessoa tem antes deste passo. */
+/** O funil padrão — o que a pessoa tem antes deste passo. */
 export interface QuadroAtual {
   pipelineId: string;
   nome: string;
   colunas: string[];
+  /**
+   * Funil FIXO do sistema (Cotação/Pedidos, migration 9262). Fixo não se
+   * renomeia: o quadro do ramo nasce num funil novo, que vira o padrão.
+   */
+  fixo: boolean;
 }
 
 /**
@@ -92,7 +97,7 @@ async function carregarQuadroAtual(
 ): Promise<QuadroAtual | null> {
   const { data: funil } = await admin
     .from("crm_pipelines")
-    .select("id, name")
+    .select("id, name, system_kind")
     .eq("organization_id", orgId)
     .eq("is_default", true)
     .eq("is_archived", false)
@@ -111,6 +116,7 @@ async function carregarQuadroAtual(
     pipelineId: funil.id as string,
     nome: String(funil.name ?? ""),
     colunas: (etapas ?? []).map((e) => String(e.name ?? "")),
+    fixo: funil.system_kind != null,
   };
 }
 
@@ -217,16 +223,30 @@ export async function aplicarQuadro(formData: FormData): Promise<ResultadoDoQuad
   if (!atual) return { ok: false, erro: "Não encontrei o quadro desta empresa." };
 
   // O slug do funil não pode colidir com o de outro funil da organização
-  // (`uniq_crm_pipelines_org_slug`). O do próprio funil sai da lista: renomear
-  // "Pedidos" para "Pedidos" não pode virar "pedidos_2".
-  const { data: outros } = await admin
+  // (`uniq_crm_pipelines_org_slug`). Quando o quadro REESCREVE o funil atual, o
+  // slug dele sai da lista: renomear "Agendamentos" para "Agendamentos" não pode
+  // virar "agendamentos_2". Quando o atual é FIXO, o quadro nasce num funil
+  // novo e o slug do fixo continua ocupado.
+  const { data: funis } = await admin
     .from("crm_pipelines")
-    .select("slug")
-    .eq("organization_id", ctx.orgId)
-    .neq("id", atual.pipelineId);
+    .select("id, name, slug, is_archived")
+    .eq("organization_id", ctx.orgId);
+  const outros = (funis ?? []).filter((p) => atual.fixo || p.id !== atual.pipelineId);
+
+  // Mesmo nome de um funil que continua na lista (Cotação e Pedidos sempre
+  // continuam) deixaria dois quadros iguais lado a lado.
+  const chave = chaveDeNome(proposta.nome);
+  const xara = outros.find((p) => !p.is_archived && chaveDeNome(String(p.name ?? "")) === chave);
+  if (xara) {
+    return {
+      ok: false,
+      erro: `Já existe um funil chamado «${String(xara.name)}». Dê outro nome ao quadro.`,
+    };
+  }
+
   const slug = slugDeNome(
     proposta.nome,
-    (outros ?? []).map((p) => String(p.slug ?? "")),
+    outros.map((p) => String(p.slug ?? "")),
     "funil",
   );
 
@@ -247,15 +267,22 @@ export async function aplicarQuadro(formData: FormData): Promise<ResultadoDoQuad
 
   if (error) return { ok: false, erro: `Não consegui salvar o quadro: ${error.message}` };
 
-  const r = (resposta ?? {}) as { ok?: boolean; motivo?: string; quantos?: number };
+  const r = (resposta ?? {}) as {
+    ok?: boolean;
+    motivo?: string;
+    quantos?: number;
+    pipeline_id?: string;
+  };
   if (!r.ok) {
     return { ok: false, erro: explicarRecusa(r.motivo, r.quantos) };
   }
 
+  // O funil que RECEBEU o quadro: o novo, quando o atual era fixo.
+  const pipelineDoQuadro = r.pipeline_id ?? atual.pipelineId;
   const origem = String(formData.get("origem") ?? "pacote") === "ia" ? "ia" : "pacote";
   try {
     await patchOnboardingState(ctx.orgId, {
-      funil: { pipeline_id: atual.pipelineId, origem, etapas: proposta.etapas.length },
+      funil: { pipeline_id: pipelineDoQuadro, origem, etapas: proposta.etapas.length },
     });
   } catch (err) {
     if (err instanceof OnboardingError) return { ok: false, erro: "Salvei o quadro, mas não consegui registrar o passo. Tente continuar de novo." };
@@ -267,7 +294,7 @@ export async function aplicarQuadro(formData: FormData): Promise<ResultadoDoQuad
     actorUserId: ctx.userId,
     organizationId: ctx.orgId,
     resourceType: "crm_pipeline",
-    resourceId: atual.pipelineId,
+    resourceId: pipelineDoQuadro,
     metadata: { origem, etapas: proposta.etapas.length, nome: proposta.nome },
   });
 
@@ -287,6 +314,8 @@ function explicarRecusa(motivo: string | undefined, quantos: number | undefined)
         "Uma das colunas atuais está sendo usada por uma integração que traz clientes de fora. " +
         "Trocar o quadro desligaria essa integração, então preferi não mexer — ajuste em CRM › Ver tudo em CRM › Etapas do funil."
       );
+    case "nome_em_uso":
+      return "Já existe um funil com esse nome. Dê outro nome ao quadro.";
     case "funil_nao_encontrado":
       return "Não encontrei o quadro desta empresa. Recarregue a página.";
     default:

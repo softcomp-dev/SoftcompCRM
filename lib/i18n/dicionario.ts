@@ -9906,6 +9906,9 @@ export const DICIONARIO: Traducoes = {
   "Este é o quadro padrão, feito para loja online. Ao continuar, ele é substituído pelo de cima.": {
     es: "Este es el tablero predeterminado, pensado para tiendas en línea. Al continuar, se reemplaza por el de arriba.",
   },
+  "Este é um funil fixo do sistema, assim como o de Cotação, e continua na sua lista. Ao continuar, o quadro de cima vira um funil novo e passa a ser o principal.": {
+    es: "Este es un embudo fijo del sistema, igual que el de Cotización, y sigue en tu lista. Al continuar, el tablero de arriba se convierte en un embudo nuevo y pasa a ser el principal.",
+  },
   "Prefiro começar de um modelo pronto": { es: "Prefiero empezar con un modelo prediseñado" },
   "Dê um nome à coluna em branco.": { es: "Dale un nombre a la columna en blanco." },
   "Usar este quadro": { es: "Usar este tablero" },

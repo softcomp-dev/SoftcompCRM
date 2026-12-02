@@ -11,6 +11,12 @@ import { sql, lastLine } from "./gov-helpers";
  * por isso as recusas dela são exercitadas aqui contra o Postgres de verdade,
  * não contra um dobro.
  *
+ * ⚠️ DESDE A 9262 O FUNIL SEMEADO É FIXO. O "Pedidos" que o gatilho semeia não
+ * se renomeia mais: o passo do wizard cria um funil NOVO com o quadro do ramo e
+ * o torna padrão. Quem REFAZ o passo chega com esse funil novo, que continua
+ * sendo reescrito no lugar — e é nele que as recusas (negócio dentro, etapa de
+ * webhook) valem. `montarFunilDoRamo` é o atalho para chegar nesse estado.
+ *
  * ⚠️ CADA CASO MONTA E DESMONTA O PRÓPRIO TENANT. A suíte roda contra o banco
  * efêmero do `scripts/test-db.sh`, mas um caso que herdasse o funil já trocado
  * pelo anterior mediria a precondição errada — e passaria por sorte.
@@ -45,6 +51,17 @@ function aplicar(org: string, pipeline: string, etapas = QUADRO): string {
   );
 }
 
+/** Primeira passada do wizard: devolve o funil do ramo que ela criou. */
+function montarFunilDoRamo(org: string, fixo: string): string {
+  const r = JSON.parse(aplicar(org, fixo)) as { ok: boolean; pipeline_id?: string };
+  expect(r.ok).toBe(true);
+  expect(r.pipeline_id).not.toBe(fixo);
+  return r.pipeline_id ?? "";
+}
+
+const contarEtapas = (pipeline: string) =>
+  lastLine(sql(`select count(*)::text from public.crm_stages where pipeline_id='${pipeline}'::uuid;`));
+
 describe("0156 · o quadro montado no onboarding", () => {
   it("o funil semeado nasce SEM ensinar o assistente a percorrê-lo", () => {
     // A precondição que o passo existe para corrigir. Medido no banco de
@@ -70,13 +87,36 @@ describe("0156 · o quadro montado no onboarding", () => {
       );
     const { org, pipeline } = criarTenant("inv-9080-vocab");
     expect(vocab(pipeline)).toBe("Contato|Negócio|Ganho|Perdido");
-    expect(aplicar(org, pipeline)).toContain('"ok": true');
+    const doRamo = montarFunilDoRamo(org, pipeline);
+    expect(vocab(doRamo)).toBe("Contato|Negócio|Ganho|Perdido");
     expect(vocab(pipeline)).toBe("Contato|Negócio|Ganho|Perdido");
   });
 
+  it("no funil FIXO cria um funil novo do ramo, padrão, e deixa o fixo intacto (9262)", () => {
+    const { org, pipeline } = criarTenant("inv-9262-novo");
+    const doRamo = montarFunilDoRamo(org, pipeline);
+
+    const quem = (id: string) =>
+      lastLine(
+        sql(`select name || '|' || coalesce(system_kind, '-') || '|' || is_default::text
+               from public.crm_pipelines where id = '${id}'::uuid;`),
+      );
+    expect(quem(doRamo)).toBe("Agendamentos|-|true");
+    expect(quem(pipeline)).toBe("Pedidos|pedidos|false");
+    expect(contarEtapas(pipeline)).toBe("8");
+  });
+
   it("troca o quadro inteiro e ensina o destino de cada coluna", () => {
-    const { org, pipeline } = criarTenant("inv-0156-troca");
-    expect(aplicar(org, pipeline)).toContain('"ok": true');
+    const { org, pipeline: fixo } = criarTenant("inv-0156-troca");
+    const pipeline = montarFunilDoRamo(org, fixo);
+    const outro = `'[
+      {"nome":"Novo contato","slug":"novo_contato","position":1000,"is_won":false,"is_lost":false,"agent_stage_hint":"new"},
+      {"nome":"Já respondi","slug":"ja_respondi","position":2000,"is_won":false,"is_lost":false,"agent_stage_hint":"contacted"},
+      {"nome":"Consulta marcada","slug":"consulta_marcada","position":3000,"is_won":true,"is_lost":false,"agent_stage_hint":"won"},
+      {"nome":"Não vai marcar","slug":"nao_vai_marcar","position":4000,"is_won":false,"is_lost":true,"agent_stage_hint":"lost"}
+    ]'::jsonb`;
+    // Refazer o passo REESCREVE o funil do ramo — não cria um terceiro.
+    expect(JSON.parse(aplicar(org, pipeline, outro)).pipeline_id).toBe(pipeline);
 
     const estado = lastLine(
       sql(`select p.name || ' :: ' ||
@@ -93,7 +133,8 @@ describe("0156 · o quadro montado no onboarding", () => {
     // O desfecho que motivou a função existir. Pelo cliente JS (sem transação),
     // o DELETE passaria e o INSERT falharia — e o quadro ficaria VAZIO, que é
     // pior que o quadro errado com que a pessoa começou.
-    const { org, pipeline } = criarTenant("inv-0156-atomica");
+    const { org, pipeline: fixo } = criarTenant("inv-0156-atomica");
+    const pipeline = montarFunilDoRamo(org, fixo);
     const invalido = `'[
       {"nome":"A","slug":"a_a","position":1000,"is_won":true,"is_lost":false,"agent_stage_hint":"won"},
       {"nome":"B","slug":"b_b","position":2000,"is_won":true,"is_lost":false,"agent_stage_hint":"won"}
@@ -109,10 +150,19 @@ describe("0156 · o quadro montado no onboarding", () => {
     }
     expect(levantou, "o banco precisa recusar dois ganhos no mesmo funil").toBe(true);
 
-    // E o funil continua com as 8 colunas que tinha antes da tentativa.
+    // E o funil continua com as 4 colunas que tinha antes da tentativa.
+    expect(contarEtapas(pipeline)).toBe("4");
+    // No funil FIXO a falha também desfaz tudo: nenhum funil novo sobra.
+    let levantouNoFixo = false;
+    try {
+      aplicar(org, fixo, invalido);
+    } catch {
+      levantouNoFixo = true;
+    }
+    expect(levantouNoFixo).toBe(true);
     expect(
-      lastLine(sql(`select count(*)::text from public.crm_stages where pipeline_id='${pipeline}'::uuid;`)),
-    ).toBe("8");
+      lastLine(sql(`select count(*)::text from public.crm_pipelines where organization_id='${org}'::uuid;`)),
+    ).toBe("3");
   });
 
   it("recusa funil de OUTRA organização", () => {
@@ -128,7 +178,8 @@ describe("0156 · o quadro montado no onboarding", () => {
   });
 
   it("recusa funil que já tem negócio — em vez de deixar o RESTRICT estourar", () => {
-    const { org, pipeline } = criarTenant("inv-0156-com-negocio");
+    const { org, pipeline: fixo } = criarTenant("inv-0156-com-negocio");
+    const pipeline = montarFunilDoRamo(org, fixo);
     sql(`
       insert into public.crm_leads (organization_id, pipeline_id, stage_id, title, position_in_stage)
       select '${org}'::uuid, '${pipeline}'::uuid, s.id, 'Cliente de prova', 1000
@@ -144,7 +195,8 @@ describe("0156 · o quadro montado no onboarding", () => {
     // `webhook_sources.default_stage_id` é ON DELETE **CASCADE**: sem esta
     // recusa o DELETE não falha, ele APAGA A FONTE INTEIRA, e as integrações
     // que mandavam lead para lá param sem nada ficar vermelho.
-    const { org, pipeline } = criarTenant("inv-0156-webhook");
+    const { org, pipeline: fixo } = criarTenant("inv-0156-webhook");
+    const pipeline = montarFunilDoRamo(org, fixo);
     sql(`
       insert into public.webhook_sources
         (organization_id, name, path_token, default_pipeline_id, default_stage_id)

@@ -7268,6 +7268,7 @@ export type Database = {
           position: number;
           settings: NonNullable<Json>;
           slug: string;
+          system_kind: string | null;
           updated_at: string;
           vocabulary: NonNullable<Json>;
         };
@@ -7284,6 +7285,7 @@ export type Database = {
           position?: number;
           settings?: NonNullable<Json>;
           slug: string;
+          system_kind?: string | null;
           updated_at?: string;
           vocabulary?: NonNullable<Json>;
         };
@@ -7299,6 +7301,7 @@ export type Database = {
           position?: number;
           settings?: NonNullable<Json>;
           slug?: string;
+          system_kind?: string | null;
           updated_at?: string;
           vocabulary?: NonNullable<Json>;
         };
