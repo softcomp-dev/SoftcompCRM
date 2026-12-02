@@ -206,3 +206,6 @@ caddy-sites/*
 
 # Curso ilustrado — fotos e site gerados (curso/capturar.ts, curso/montar.ts)
 curso/saida/
+
+# Prints do post do LinkedIn (nunca commitar)
+.linkedin-assets/
